@@ -13,7 +13,6 @@ import {
   Sparkles,
   Layers,
   ArrowRight,
-  Database,
   Search,
   AlertTriangle,
   FileText,
@@ -23,39 +22,22 @@ import {
   Compass,
   Check,
   Copy,
-  Info,
   X,
   ChevronRight,
-  SlidersHorizontal,
   Rocket,
-  Target,
-  Award,
-  DollarSign,
-  TrendingUp,
   Presentation,
-  Radio,
-  Globe,
   History,
-  ShieldAlert,
-  Trash2,
   Users,
   Sliders,
   Key,
   Cpu,
-  CheckCircle,
   Lock,
-  Calendar,
-  UserCheck,
   RotateCcw,
   Sun,
   Moon,
-  Clock,
-  Activity,
   LogIn,
   LogOut,
-  UserPlus,
-  PlusCircle,
-  CheckSquare
+  PlusCircle
 } from 'lucide-react';
 import { useCmsState } from '@/lib/cmsClient';
 import { PUBLIC_NAV_LINKS } from '@/components/SiteShell';
@@ -110,7 +92,7 @@ interface ChatMessage {
 
 interface KnowledgeDoc {
   id: string;
-  sourcePlatform: 'notion' | 'google_drive' | 'confluence';
+  sourcePlatform: 'notion' | 'google_drive' | 'confluence' | 'custom_upload';
   title: string;
   sourceUrl: string;
   category: string;
@@ -711,39 +693,46 @@ export default function Home() {
       
       {/* Policy Discrepancy & Conflict Alert Banner */}
       {activeConflict && (
-        <div 
-          className="border-b px-4 py-2.5 flex items-center justify-between transition-all"
+        <div
+          className="border-b transition-all"
           style={{ background: 'var(--warn-bg)', borderColor: 'var(--line-strong)' }}
         >
-          <div className="flex items-center gap-3 text-xs max-w-5xl">
-            <div 
-              className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-medium shrink-0 text-xs shadow-sm"
-              style={{ background: 'var(--card)', color: 'var(--warn)', border: '1px solid var(--line-strong)' }}
-            >
-              <AlertTriangle className="h-3.5 w-3.5" style={{ color: 'var(--warn)' }} />
-              <span className="font-editorial text-sm font-semibold tracking-wide">{activeConflict.title}</span>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1 text-xs">
+              <div
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-medium shrink-0 shadow-sm"
+                style={{ background: 'var(--card)', color: 'var(--warn)', border: '1px solid var(--line-strong)' }}
+              >
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span className="font-editorial text-xs sm:text-sm font-semibold tracking-wide whitespace-nowrap">
+                  {activeConflict.title}
+                </span>
+              </div>
+              <p className="truncate text-xs" style={{ color: 'var(--ink-2)' }}>
+                {activeConflict.description}
+              </p>
             </div>
-            <p className="truncate text-xs" style={{ color: 'var(--ink-2)' }}>
-              {activeConflict.description}
-            </p>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <button 
-              onClick={() => setActiveTab('compliance')}
-              className="text-xs font-medium underline underline-offset-2 flex items-center gap-1"
-              style={{ color: 'var(--accent)' }}
-            >
-              <span>Review Audit</span>
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
-            <button 
-              onClick={() => setActiveConflict(null)}
-              className="p-1 rounded-md transition-colors hover:opacity-75"
-              style={{ color: 'var(--ink-3)' }}
-              title="Dismiss banner"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab('compliance')}
+                className="text-xs font-semibold underline underline-offset-2 flex items-center gap-1 whitespace-nowrap cursor-pointer hover:opacity-80"
+                style={{ color: 'var(--accent)' }}
+              >
+                <span>Review Audit</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveConflict(null)}
+                className="p-1 rounded-md transition-colors hover:opacity-75 cursor-pointer"
+                style={{ color: 'var(--ink-3)' }}
+                title="Dismiss banner"
+                aria-label="Dismiss banner"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1380,48 +1369,47 @@ export default function Home() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             
             {/* Left Column: Conversational Tutor */}
             <section 
-              className="lg:col-span-7 flex flex-col border rounded-2xl overflow-hidden transition-all shadow-sm"
+              className="lg:col-span-7 flex flex-col border rounded-2xl overflow-hidden shadow-sm lg:h-[calc(100vh-14.5rem)] lg:min-h-[540px] lg:max-h-[780px]"
               style={{ background: 'var(--card)', borderColor: 'var(--line)', boxShadow: 'var(--shadow)' }}
             >
               
               {/* Tutor Header */}
               <div 
-                className="p-4 border-b flex items-center justify-between"
+                className="px-5 py-3.5 border-b flex items-center justify-between gap-3 shrink-0"
                 style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <div 
-                    className="h-8 w-8 rounded-lg flex items-center justify-center font-bold"
+                    className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0"
                     style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}
                   >
                     <Sparkles className="h-4 w-4" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h2 className="text-sm font-editorial font-semibold tracking-wide" style={{ color: 'var(--ink)' }}>
                       Grounded SOP Tutor
                     </h2>
-                    <p className="text-[11px]" style={{ color: 'var(--ink-2)' }}>
+                    <p className="text-[11px] truncate" style={{ color: 'var(--ink-2)' }}>
                       Parent-child document chunks with deterministic step extraction
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span 
-                    className="text-[11px] font-mono-code px-2.5 py-0.5 rounded-full border"
-                    style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink-2)' }}
-                  >
-                    Live Session
-                  </span>
-                </div>
+                <span 
+                  className="inline-flex items-center gap-1.5 text-[11px] font-mono-code px-2.5 py-1 rounded-full border shrink-0"
+                  style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink-2)' }}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--ok)' }} />
+                  Live Session
+                </span>
               </div>
 
               {/* Chat Feed */}
               <div 
-                className="flex-1 p-5 overflow-y-auto space-y-5 max-h-[560px] min-h-[420px]"
+                className="flex-1 p-5 overflow-y-auto space-y-5 min-h-[340px]"
                 style={{ background: 'var(--canvas)' }}
               >
                 {messages.map((m) => (
@@ -1453,9 +1441,23 @@ export default function Home() {
                         </span>
                       </div>
 
-                      <div className="whitespace-pre-wrap leading-relaxed space-y-2">
+                      <div className="whitespace-pre-wrap leading-relaxed">
                         {m.text}
                       </div>
+
+                      {/* Inline Conflict Alert if Returned */}
+                      {m.conflictReport?.hasConflict && (
+                        <div
+                          className="mt-3 p-2.5 rounded-xl border text-xs flex items-start gap-2"
+                          style={{ background: 'var(--warn-bg)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                        >
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" style={{ color: 'var(--warn)' }} />
+                          <div>
+                            <span className="font-semibold block">{m.conflictReport.title}</span>
+                            <span className="text-[11px]" style={{ color: 'var(--ink-2)' }}>{m.conflictReport.description}</span>
+                          </div>
+                        </div>
+                      )}
 
                       {/* Verified Citation Badges */}
                       {m.citations && m.citations.length > 0 && (
@@ -1465,7 +1467,7 @@ export default function Home() {
                               <ShieldCheck className="h-3.5 w-3.5" style={{ color: 'var(--ok)' }} />
                               <span>Verified Citations ({m.citations.length})</span>
                             </div>
-                            {m.relevanceScore && (
+                            {m.relevanceScore !== undefined && (
                               <span className="font-mono-code text-[10px]" style={{ color: 'var(--ink-3)' }}>
                                 Match Score: {(m.relevanceScore * 100).toFixed(1)}%
                               </span>
@@ -1507,6 +1509,34 @@ export default function Home() {
                     </div>
                   </div>
                 ))}
+
+                {/* Empty-state Quick Prompts when only welcome message is shown */}
+                {messages.length === 1 && !loading && (
+                  <div className="pl-11 space-y-2.5 pt-1">
+                    <span className="text-[10px] font-mono-code uppercase tracking-wider font-semibold block" style={{ color: 'var(--ink-3)' }}>
+                      Recommended Operational Queries
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {PRESET_QUERIES.slice(0, 4).map((pq, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => handleSend(pq.query)}
+                          className="text-left p-3 rounded-xl border transition-colors hover:border-[var(--accent)] cursor-pointer group"
+                          style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold" style={{ color: 'var(--ink)' }}>{pq.label}</span>
+                            <ArrowRight className="h-3 w-3 shrink-0 opacity-50 group-hover:opacity-100 transition-opacity" style={{ color: 'var(--accent)' }} />
+                          </div>
+                          <p className="text-[11px] mt-1 line-clamp-2 leading-snug" style={{ color: 'var(--ink-2)' }}>
+                            {pq.query}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {loading && (
                   <div className="flex gap-3 items-center py-2 text-xs" style={{ color: 'var(--ink-2)' }}>
@@ -1583,44 +1613,47 @@ export default function Home() {
               
               {/* Stepper Card */}
               <div 
-                className="border rounded-2xl p-5 flex flex-col transition-all shadow-sm"
+                className="border rounded-2xl p-5 flex flex-col shadow-sm"
                 style={{ background: 'var(--card)', borderColor: 'var(--line)', boxShadow: 'var(--shadow)' }}
               >
-                <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: 'var(--line)' }}>
-                  <div className="flex items-center gap-2">
-                    <Layers className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                    <div>
+                <div className="flex items-center justify-between gap-3 pb-3 border-b" style={{ borderColor: 'var(--line)' }}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0"
+                      style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}
+                    >
+                      <Layers className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
                       <h3 className="font-editorial text-sm font-semibold tracking-wide" style={{ color: 'var(--ink)' }}>
                         Interactive SOP Stepper
                       </h3>
-                      <p className="text-[11px] truncate max-w-[200px]" style={{ color: 'var(--ink-2)' }}>{currentSopTitle}</p>
+                      <p className="text-[11px] truncate" style={{ color: 'var(--ink-2)' }}>{currentSopTitle}</p>
                     </div>
                   </div>
                   
                   {/* Circular Completion Ring */}
-                  <div className="flex items-center gap-2">
-                    <div className="relative h-9 w-9 flex items-center justify-center">
-                      <svg className="h-9 w-9 transform -rotate-90" viewBox="0 0 36 36">
-                        <path
-                          style={{ color: 'var(--line-strong)' }}
-                          strokeWidth="3"
-                          stroke="currentColor"
-                          fill="none"
-                          d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                        />
-                        <path
-                          className="transition-all duration-500 ease-out"
-                          style={{ color: 'var(--accent)' }}
-                          strokeDasharray={`${progressPercent}, 100`}
-                          strokeWidth="3"
-                          strokeLinecap="round"
-                          stroke="currentColor"
-                          fill="none"
-                          d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                        />
-                      </svg>
-                      <span className="absolute text-[10px] font-mono-code font-bold" style={{ color: 'var(--ink)' }}>{progressPercent}%</span>
-                    </div>
+                  <div className="relative h-10 w-10 flex items-center justify-center shrink-0">
+                    <svg className="h-10 w-10 transform -rotate-90" viewBox="0 0 36 36">
+                      <path
+                        style={{ color: 'var(--line-strong)' }}
+                        strokeWidth="3"
+                        stroke="currentColor"
+                        fill="none"
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      />
+                      <path
+                        className="transition-all duration-500 ease-out"
+                        style={{ color: 'var(--accent)' }}
+                        strokeDasharray={`${progressPercent}, 100`}
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        stroke="currentColor"
+                        fill="none"
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      />
+                    </svg>
+                    <span className="absolute text-[10px] font-mono-code font-bold tabular-nums" style={{ color: 'var(--ink)' }}>{progressPercent}%</span>
                   </div>
                 </div>
 
@@ -1633,22 +1666,24 @@ export default function Home() {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex items-center justify-between pt-3 pb-1 text-xs">
-                  <span className="text-[11px] font-mono-code font-medium" style={{ color: 'var(--ink-2)' }}>
+                <div className="flex items-center justify-between pt-3 pb-2 text-xs">
+                  <span className="text-[11px] font-mono-code font-medium tabular-nums" style={{ color: 'var(--ink-2)' }}>
                     {completedCount} OF {activeSteps.length} STEPS VERIFIED
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-3">
                     <button 
+                      type="button"
                       onClick={resetAllSteps} 
-                      className="text-[11px] flex items-center gap-1 transition-colors hover:opacity-75"
+                      className="text-[11px] flex items-center gap-1 transition-opacity hover:opacity-75 cursor-pointer"
                       style={{ color: 'var(--ink-2)' }}
                     >
                       <RotateCcw className="h-3 w-3" />
                       <span>Reset</span>
                     </button>
                     <button 
+                      type="button"
                       onClick={completeAllSteps} 
-                      className="text-[11px] font-medium underline transition-colors"
+                      className="text-[11px] font-semibold underline underline-offset-2 transition-opacity hover:opacity-80 cursor-pointer"
                       style={{ color: 'var(--accent)' }}
                     >
                       Check All
@@ -1657,16 +1692,15 @@ export default function Home() {
                 </div>
 
                 {/* Steps List */}
-                <div className="mt-2 space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+                <div className="mt-1 space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
                   {activeSteps.map((step, sIdx) => (
                     <div 
                       key={sIdx} 
                       onClick={() => toggleStep(sIdx)}
-                      className="p-3 rounded-xl border cursor-pointer transition-all hover:scale-101"
+                      className="p-3.5 rounded-xl border cursor-pointer transition-colors hover:border-[var(--line-strong)]"
                       style={{
                         background: step.isCompleted ? 'var(--pill)' : 'var(--canvas)',
-                        borderColor: step.isCompleted ? 'var(--ok)' : 'var(--line)',
-                        boxShadow: '0 1px 4px rgba(0,0,0,0.02)'
+                        borderColor: step.isCompleted ? 'var(--ok)' : 'var(--line)'
                       }}
                     >
                       <div className="flex items-start gap-3">
@@ -1675,14 +1709,14 @@ export default function Home() {
                         ) : (
                           <Circle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: 'var(--ink-3)' }} />
                         )}
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
                             <span className="text-[11px] font-mono-code font-semibold" style={{ color: 'var(--ink)' }}>
                               STEP {step.stepNumber}
                             </span>
                             {step.isCompleted ? (
                               <span 
-                                className="text-[10px] px-2 py-0.2 rounded-full font-mono-code font-semibold"
+                                className="text-[10px] px-2 py-0.5 rounded-full font-mono-code font-semibold"
                                 style={{ background: 'var(--ok-bg)', color: 'var(--ok)' }}
                               >
                                 EXECUTED
@@ -1692,13 +1726,13 @@ export default function Home() {
                             )}
                           </div>
                           <p 
-                            className={`text-xs mt-1 leading-relaxed ${step.isCompleted ? 'line-through' : ''}`}
-                            style={{ color: step.isCompleted ? 'var(--ink-3)' : 'var(--ink)' }}
+                            className={`text-xs mt-1.5 leading-relaxed ${step.isCompleted ? 'opacity-75' : ''}`}
+                            style={{ color: step.isCompleted ? 'var(--ink-2)' : 'var(--ink)' }}
                           >
                             {step.instruction}
                           </p>
                           {step.prerequisites && step.prerequisites.length > 0 && (
-                            <div className="mt-2 flex items-center gap-1.5 text-[10px]" style={{ color: 'var(--ink-2)' }}>
+                            <div className="mt-2 pt-2 border-t flex items-center gap-1.5 text-[11px]" style={{ borderColor: 'var(--line)', color: 'var(--ink-2)' }}>
                               <Lock className="h-3 w-3 shrink-0" style={{ color: 'var(--ink-3)' }} />
                               <span className="truncate">Prereq: {step.prerequisites.join(', ')}</span>
                             </div>
@@ -1969,11 +2003,11 @@ export default function Home() {
                       d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                     />
                   </svg>
-                  <span className="absolute text-xs font-mono-code font-bold" style={{ color: 'var(--ink)' }}>{progressPercent}%</span>
+                  <span className="absolute text-xs font-mono-code font-bold tabular-nums" style={{ color: 'var(--ink)' }}>{progressPercent}%</span>
                 </div>
                 <div>
                   <div className="text-xs font-semibold" style={{ color: 'var(--ink)' }}>Execution Completion</div>
-                  <div className="text-xs mt-0.5 font-mono-code" style={{ color: 'var(--ink-2)' }}>
+                  <div className="text-xs mt-0.5 font-mono-code tabular-nums" style={{ color: 'var(--ink-2)' }}>
                     {completedCount} of {activeSteps.length} Steps Finished
                   </div>
                   <div className="flex items-center gap-2 mt-2">
@@ -2057,7 +2091,7 @@ export default function Home() {
                       </div>
 
                       <p 
-                        className={`text-sm leading-relaxed ${step.isCompleted ? 'line-through' : ''}`}
+                        className={`text-sm leading-relaxed ${step.isCompleted ? 'opacity-75' : ''}`}
                         style={{ color: step.isCompleted ? 'var(--ink-2)' : 'var(--ink)' }}
                       >
                         {step.instruction}
@@ -3656,7 +3690,7 @@ export default function Home() {
       )}
 
       {/* ========================================================================= */}
-      {/* MODAL 3: AI ENGINE, RAG TUNING & API PROVIDER SETTINGS                    */}
+      {/* MODAL 3: ENTERPRISE RAG & AI ENGINE SETTINGS                              */}
       {/* ========================================================================= */}
       {showSettingsModal && (
         <div
@@ -3665,14 +3699,14 @@ export default function Home() {
           onClick={() => setShowSettingsModal(false)}
         >
           <div
-            className="w-full max-w-lg border rounded-3xl p-6 shadow-2xl relative space-y-5"
+            className="w-full max-w-lg border rounded-3xl p-6 shadow-2xl relative space-y-5 max-h-[90vh] overflow-y-auto"
             style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', boxShadow: 'var(--shadow)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--line)' }}>
               <div>
                 <span className="font-mono-code text-[11px] uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
-                  Hybrid RAG &amp; Guardrail Configuration
+                  Hybrid RAG &amp; Inference Configuration
                 </span>
                 <h3 className="font-editorial text-2xl font-bold tracking-tight" style={{ color: 'var(--ink)' }}>
                   AI Engine Settings
@@ -3681,8 +3715,9 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => setShowSettingsModal(false)}
-                className="p-1 rounded-full hover:opacity-75 transition-opacity cursor-pointer"
+                className="p-1.5 rounded-full hover:opacity-75 transition-opacity cursor-pointer"
                 style={{ color: 'var(--ink-3)' }}
+                aria-label="Close settings modal"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -3698,7 +3733,10 @@ export default function Home() {
             <form onSubmit={handleSaveSettings} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-mono-code mb-1" style={{ color: 'var(--ink-2)' }}>LLM / Inference Engine</label>
+                  <label className="flex items-center gap-1.5 text-xs font-mono-code mb-1" style={{ color: 'var(--ink-2)' }}>
+                    <Cpu className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                    <span>LLM Provider</span>
+                  </label>
                   <select
                     value={settingsForm.llmProvider}
                     onChange={(e) =>
@@ -3707,7 +3745,7 @@ export default function Home() {
                         llmProvider: e.target.value as 'local-rag' | 'gemini-1.5' | 'openai-gpt4o' | 'anthropic-claude' | 'groq-llama3'
                       })
                     }
-                    className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none"
+                    className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[var(--accent)]"
                     style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
                   >
                     <option value="local-rag">Deterministic Hybrid RAG (Built-in)</option>
@@ -3723,10 +3761,25 @@ export default function Home() {
                     type="text"
                     value={settingsForm.modelName}
                     onChange={(e) => setSettingsForm({ ...settingsForm, modelName: e.target.value })}
-                    className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none"
+                    className="w-full border rounded-xl px-3 py-2 text-xs font-mono-code focus:outline-none focus:border-[var(--accent)]"
                     style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-mono-code mb-1" style={{ color: 'var(--ink-2)' }}>
+                  <Key className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                  <span>Provider API Key (Optional · Server Mode Only)</span>
+                </label>
+                <input
+                  type="password"
+                  value={settingsForm.apiKey}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, apiKey: e.target.value })}
+                  placeholder="Enter custom API key..."
+                  className="w-full border rounded-xl px-3.5 py-2 text-xs font-mono-code focus:outline-none focus:border-[var(--accent)]"
+                  style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -3735,14 +3788,13 @@ export default function Home() {
                     Temperature ({settingsForm.temperature})
                   </label>
                   <input
-                    type="number"
+                    type="range"
                     min="0"
                     max="1"
                     step="0.1"
                     value={settingsForm.temperature}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, temperature: Number(e.target.value) })}
-                    className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none"
-                    style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, temperature: parseFloat(e.target.value) })}
+                    className="w-full accent-[var(--accent)]"
                   />
                 </div>
                 <div>
@@ -3754,47 +3806,42 @@ export default function Home() {
                     min="1"
                     max="15"
                     value={settingsForm.ragTopK}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, ragTopK: Number(e.target.value) })}
-                    className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none"
+                    onChange={(e) => setSettingsForm({ ...settingsForm, ragTopK: parseInt(e.target.value || '5', 10) })}
+                    className="w-full border rounded-xl px-3 py-1.5 text-xs font-mono-code focus:outline-none focus:border-[var(--accent)]"
                     style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-mono-code mb-1" style={{ color: 'var(--ink-2)' }}>
-                  External Provider API Key (Optional · Server Mode Only)
-                </label>
-                <input
-                  type="password"
-                  value={settingsForm.apiKey}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, apiKey: e.target.value })}
-                  placeholder="Optional for external LLM providers"
-                  className="w-full border rounded-xl px-3.5 py-2 text-xs focus:outline-none"
-                  style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-                />
-              </div>
-
-              <div className="space-y-2 text-xs" style={{ color: 'var(--ink)' }}>
-                <label className="flex items-center gap-2 cursor-pointer">
+              <div className="space-y-2.5 pt-1">
+                <label className="flex items-center justify-between p-3 rounded-xl border cursor-pointer" style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}>
+                  <div>
+                    <span className="text-xs font-semibold block" style={{ color: 'var(--ink)' }}>Strict Prerequisites Enforcement</span>
+                    <span className="text-[11px]" style={{ color: 'var(--ink-2)' }}>Require sequential gate checks in SOP Stepper</span>
+                  </div>
                   <input
                     type="checkbox"
                     checked={settingsForm.strictPrerequisites}
                     onChange={(e) => setSettingsForm({ ...settingsForm, strictPrerequisites: e.target.checked })}
+                    className="h-4 w-4 accent-[var(--accent)]"
                   />
-                  <span>Enforce Strict Step Prerequisites in SOP Stepper</span>
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer">
+
+                <label className="flex items-center justify-between p-3 rounded-xl border cursor-pointer" style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}>
+                  <div>
+                    <span className="text-xs font-semibold block" style={{ color: 'var(--ink)' }}>Hallucination &amp; Conflict Guard</span>
+                    <span className="text-[11px]" style={{ color: 'var(--ink-2)' }}>Flag superseded policy versions during retrieval</span>
+                  </div>
                   <input
                     type="checkbox"
                     checked={settingsForm.enableHallucinationGuard}
                     onChange={(e) => setSettingsForm({ ...settingsForm, enableHallucinationGuard: e.target.checked })}
+                    className="h-4 w-4 accent-[var(--accent)]"
                   />
-                  <span>Enable Zero-Hallucination &amp; Policy Contradiction Guard</span>
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2 border-t" style={{ borderColor: 'var(--line)' }}>
+              <div className="flex items-center justify-end gap-3 pt-3 border-t" style={{ borderColor: 'var(--line)' }}>
                 <button
                   type="button"
                   onClick={() => setShowSettingsModal(false)}
@@ -3806,7 +3853,7 @@ export default function Home() {
                 <button
                   type="submit"
                   disabled={settingsLoading}
-                  className="px-5 py-2 rounded-xl text-xs font-semibold shadow-xs cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl text-xs font-semibold shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
                   style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
                 >
                   {settingsLoading ? 'Saving...' : 'Save Engine Settings'}
