@@ -52,6 +52,16 @@ import {
   getSavedStaticSession,
   clearStaticSession
 } from '@/lib/staticAuthFallback';
+import {
+  DEFAULT_SOP_DOCUMENTS,
+  createLocalCustomSopDocument,
+  readCustomSopDocs,
+  persistCustomSopDoc,
+  removeCustomSopDoc,
+  mergeSopDocuments
+} from '@/lib/defaultSopCorpus';
+import { evaluateHybridRagQuery, extractStepsFromContent } from '@/lib/ragEngine';
+import { sanitizeInput, screenPromptInjection, redactSecrets } from '@/lib/securityGuard';
 
 interface Step {
   stepNumber: number;
@@ -259,6 +269,19 @@ export default function Home() {
         },
         body: JSON.stringify(payload)
       });
+      const ct = res.headers.get('content-type') || '';
+      if (res.status === 404 || res.status === 405 || !ct.includes('application/json')) {
+        if (payload.action === 'delete_document' && typeof payload.documentId === 'string') {
+          removeCustomSopDoc(payload.documentId);
+          setDocs(prev => prev.filter(d => d.id !== payload.documentId));
+          setAdminActionMsg('Document archived from local workspace registry.');
+          setTimeout(() => setAdminActionMsg(null), 3500);
+        } else {
+          setAdminActionMsg('Workspace action is stored locally in static edge preview.');
+          setTimeout(() => setAdminActionMsg(null), 3500);
+        }
+        return;
+      }
       const data = await res.json();
       if (data.success) {
         setAdminActionMsg(data.message || 'Action executed successfully');
@@ -326,8 +349,8 @@ export default function Home() {
   const [currentSopTitle, setCurrentSopTitle] = useState('RicoZ Tech Stack & Engineering Standards SOP (v2.0)');
 
   // Knowledge Base State
-  const [docs, setDocs] = useState<KnowledgeDoc[]>([]);
-  const [selectedDoc, setSelectedDoc] = useState<KnowledgeDoc | null>(null);
+  const [docs, setDocs] = useState<KnowledgeDoc[]>(DEFAULT_SOP_DOCUMENTS);
+  const [selectedDoc, setSelectedDoc] = useState<KnowledgeDoc | null>(DEFAULT_SOP_DOCUMENTS[0] || null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [copiedDocId, setCopiedDocId] = useState<string | null>(null);
@@ -516,6 +539,22 @@ export default function Home() {
     }
   };
 
+  const finalizeCreatedDocument = (newDoc: KnowledgeDoc) => {
+    setDocs(prev => [newDoc, ...prev.filter(item => item.id !== newDoc.id)]);
+    setSelectedDoc(newDoc);
+    setShowDocModal(false);
+    setDocForm({
+      title: '',
+      category: 'Engineering',
+      department: currentUser?.department || 'Technology',
+      sourcePlatform: 'custom_upload',
+      sourceUrl: 'https://internal.ricoz.in/docs/custom-sop',
+      version: '1.0',
+      content: ''
+    });
+    setActiveTab('knowledge');
+  };
+
   const handleCreateDocument = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) {
@@ -524,6 +563,28 @@ export default function Home() {
     }
     setDocError(null);
     setDocLoading(true);
+
+    const tryStaticIngestion = (fallbackErr?: string) => {
+      const created = createLocalCustomSopDocument({
+        title: docForm.title,
+        content: docForm.content,
+        category: docForm.category,
+        department: docForm.department || currentUser.department || 'Technology',
+        version: docForm.version,
+        sourcePlatform: docForm.sourcePlatform,
+        sourceUrl: docForm.sourceUrl,
+        authorName: currentUser.name,
+        createdByUserId: currentUser.id,
+        sanitize: sanitizeInput,
+        countChunks: content => extractStepsFromContent(content).length
+      });
+      if (created.document) {
+        persistCustomSopDoc(created.document);
+        finalizeCreatedDocument(created.document);
+      } else {
+        setDocError(created.error || fallbackErr || 'Failed to ingest document.');
+      }
+    };
 
     try {
       const res = await fetch('/api/documents', {
@@ -534,29 +595,20 @@ export default function Home() {
         },
         body: JSON.stringify(docForm)
       });
+      const ct = res.headers.get('content-type') || '';
+      if (res.status === 404 || res.status === 405 || !ct.includes('application/json')) {
+        tryStaticIngestion();
+        return;
+      }
       const data = await res.json();
       if (!res.ok || !data.success) {
         setDocError(data.error || 'Failed to ingest document');
-        setDocLoading(false);
         return;
       }
 
-      // Add to live docs list and select it
-      setDocs(prev => [data.document, ...prev]);
-      setSelectedDoc(data.document);
-      setShowDocModal(false);
-      setDocForm({
-        title: '',
-        category: 'Engineering',
-        department: currentUser.department || 'Technology',
-        sourcePlatform: 'custom_upload',
-        sourceUrl: 'https://internal.ricoz.in/docs/custom-sop',
-        version: '1.0',
-        content: ''
-      });
-      setActiveTab('knowledge');
+      finalizeCreatedDocument(data.document);
     } catch {
-      setDocError('Error uploading document to RAG engine.');
+      tryStaticIngestion('Error uploading document to RAG engine.');
     } finally {
       setDocLoading(false);
     }
@@ -581,25 +633,87 @@ export default function Home() {
   };
 
   useEffect(() => {
-    // Fetch knowledge corpus
-    fetch('/api/tutor')
-      .then(res => res.json())
+    const frame = window.requestAnimationFrame(() => {
+      const customDocs = readCustomSopDocs();
+      if (customDocs.length > 0) {
+        const merged = mergeSopDocuments(DEFAULT_SOP_DOCUMENTS, customDocs);
+        setDocs(merged);
+        setSelectedDoc(prev => prev || merged[0] || null);
+      }
+    });
+
+    // Fetch live knowledge corpus when server runtime is available
+    fetch('/api/documents')
+      .then(async res => {
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) return null;
+        return res.json();
+      })
       .then(data => {
-        if (data.documents) {
-          setDocs(data.documents);
-          if (data.documents.length > 0 && !selectedDoc) {
-            setSelectedDoc(data.documents[0]);
-          }
+        if (data && Array.isArray(data.documents) && data.documents.length > 0) {
+          const merged = mergeSopDocuments(data.documents, readCustomSopDocs());
+          setDocs(merged);
+          setSelectedDoc(prev => prev || merged[0] || null);
         }
       })
       .catch(() => {});
-  }, [selectedDoc]);
+
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     if ((messages.length > 1 || loading) && chatContainerRef.current) {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
   }, [messages, loading]);
+
+  const applyTutorResult = (data: {
+    success?: boolean;
+    error?: string;
+    answer?: string;
+    steps?: Step[];
+    citations?: Citation[];
+    relevanceScore?: number;
+    conflictReport?: ConflictReport | null;
+  }) => {
+    const tutorMsg: ChatMessage = {
+      id: `tut_${Date.now()}`,
+      sender: 'tutor',
+      text: data.answer || data.error || 'No response received.',
+      steps: data.steps || [],
+      citations: data.citations || [],
+      relevanceScore: data.relevanceScore,
+      conflictReport: data.conflictReport,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+
+    setMessages(prev => [...prev, tutorMsg]);
+
+    if (data.steps && data.steps.length > 0) {
+      setActiveSteps(data.steps);
+      if (data.citations && data.citations[0]) {
+        setCurrentSopTitle(`${data.citations[0].documentTitle} (${data.citations[0].version})`);
+      }
+    }
+
+    if (data.conflictReport !== undefined) {
+      setActiveConflict(data.conflictReport);
+    }
+  };
+
+  const runClientHybridRag = (questionText: string) => {
+    const activeCorpus = docs.length > 0 ? docs : DEFAULT_SOP_DOCUMENTS;
+    const localResult = evaluateHybridRagQuery({
+      question: questionText,
+      documents: activeCorpus,
+      guard: { sanitizeInput, screenPromptInjection, redactSecrets }
+    });
+    if (localResult.ok) {
+      applyTutorResult(localResult.payload);
+    } else {
+      applyTutorResult({ answer: localResult.payload.error, steps: [], citations: [], conflictReport: null });
+    }
+  };
 
   const handleSend = async (queryText?: string) => {
     const q = queryText || input;
@@ -622,38 +736,20 @@ export default function Home() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: q })
       });
+      const ct = res.headers.get('content-type') || '';
+      if (res.status === 404 || res.status === 405 || !ct.includes('application/json')) {
+        runClientHybridRag(q);
+        return;
+      }
+
       const data = await res.json();
-
-      const tutorMsg: ChatMessage = {
-        id: `tut_${Date.now()}`,
-        sender: 'tutor',
-        text: data.answer || "No response received.",
-        steps: data.steps || [],
-        citations: data.citations || [],
-        relevanceScore: data.relevanceScore,
-        conflictReport: data.conflictReport,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      };
-
-      setMessages(prev => [...prev, tutorMsg]);
-
-      if (data.steps && data.steps.length > 0) {
-        setActiveSteps(data.steps);
-        if (data.citations && data.citations[0]) {
-          setCurrentSopTitle(`${data.citations[0].documentTitle} (${data.citations[0].version})`);
-        }
+      if (!res.ok || !data.success) {
+        applyTutorResult({ answer: data.error || 'Request could not be completed.', steps: [], citations: [] });
+        return;
       }
-
-      if (data.conflictReport) {
-        setActiveConflict(data.conflictReport);
-      }
+      applyTutorResult(data);
     } catch {
-      setMessages(prev => [...prev, {
-        id: `err_${Date.now()}`,
-        sender: 'tutor',
-        text: "Error communicating with the knowledge engine. Please check your connectivity and try again.",
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      }]);
+      runClientHybridRag(q);
     } finally {
       setLoading(false);
     }
@@ -895,7 +991,7 @@ export default function Home() {
               style={{ background: 'var(--card)', borderColor: 'var(--line)', color: 'var(--ink-2)' }}
             >
               <span className="h-2 w-2 rounded-full inline-block animate-pulse" style={{ background: 'var(--ok)' }} />
-              <span className="font-mono-code text-[11px]">RAG: {docs.length || 9} Docs</span>
+              <span className="font-mono-code text-[11px]">RAG: {docs.length || DEFAULT_SOP_DOCUMENTS.length} Docs</span>
             </div>
           </div>
         </div>
