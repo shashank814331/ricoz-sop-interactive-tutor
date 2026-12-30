@@ -170,7 +170,7 @@ export function CustomerVideoShowcase({ settings, onStartDemo }: CustomerVideoSh
                     <div className="text-[10px] font-mono-code" style={{ color: 'var(--accent)' }}>
                       {chapter.step}
                     </div>
-                    <div className="text-[11px] font-semibold mt-0.5 line-clamp-1">{chapter.title}</div>
+                    <div className="text-[11px] font-semibold mt-0.5 leading-snug">{chapter.title}</div>
                   </button>
                 ))}
               </div>

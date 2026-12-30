@@ -570,7 +570,15 @@ export default function Home() {
     setTempNoteText('');
   };
 
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  const switchWorkspaceTab = (tab: 'tutor' | 'stepper' | 'knowledge' | 'compliance' | 'admin' | 'pitch') => {
+    setViewMode('standard');
+    setActiveTab(tab);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   useEffect(() => {
     // Fetch knowledge corpus
@@ -588,7 +596,9 @@ export default function Home() {
   }, [selectedDoc]);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if ((messages.length > 1 || loading) && chatContainerRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    }
   }, [messages, loading]);
 
   const handleSend = async (queryText?: string) => {
@@ -890,17 +900,18 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Row 2: Product Workbench Tabs & 10 Interconnected Public Website Pages */}
-        <div className="border-t px-4 md:px-6 py-2" style={{ borderColor: 'var(--line)', background: 'var(--card-subtle)' }}>
-          <div className="max-w-7xl mx-auto flex flex-col xl:flex-row xl:items-center justify-between gap-2">
+        {/* Row 2: Product Workbench Tabs & Interconnected Website Pages Navigation */}
+        <div className="border-t px-4 md:px-6 py-2 space-y-2" style={{ borderColor: 'var(--line)', background: 'var(--card-subtle)' }}>
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
             {/* Core Product Switchers */}
             <div
-              className="flex items-center border rounded-full p-1 overflow-x-auto gap-0.5"
+              className="flex flex-wrap items-center border rounded-2xl p-1 gap-1"
               style={{ background: 'var(--pill)', borderColor: 'var(--line)' }}
             >
               <button
-                onClick={() => { setViewMode('standard'); setActiveTab('tutor'); }}
-                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                type="button"
+                onClick={() => switchWorkspaceTab('tutor')}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 style={{
                   background: activeTab === 'tutor' ? 'var(--card)' : 'transparent',
                   color: activeTab === 'tutor' ? 'var(--ink)' : 'var(--ink-2)',
@@ -912,8 +923,9 @@ export default function Home() {
                 <span>Tutor Chat</span>
               </button>
               <button
-                onClick={() => { setViewMode('standard'); setActiveTab('stepper'); }}
-                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                type="button"
+                onClick={() => switchWorkspaceTab('stepper')}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 style={{
                   background: activeTab === 'stepper' ? 'var(--card)' : 'transparent',
                   color: activeTab === 'stepper' ? 'var(--ink)' : 'var(--ink-2)',
@@ -923,13 +935,14 @@ export default function Home() {
               >
                 <Layers className="h-3.5 w-3.5" style={{ color: activeTab === 'stepper' ? 'var(--accent)' : 'inherit' }} />
                 <span>SOP Stepper</span>
-                <span className="text-[10px] px-1.5 rounded-full font-mono-code" style={{ background: 'var(--pill)', color: 'var(--ink)' }}>
+                <span className="text-[10px] px-1.5 rounded-full font-mono-code tabular-nums" style={{ background: 'var(--pill)', color: 'var(--ink)' }}>
                   {completedCount}/{activeSteps.length}
                 </span>
               </button>
               <button
-                onClick={() => { setViewMode('standard'); setActiveTab('knowledge'); }}
-                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                type="button"
+                onClick={() => switchWorkspaceTab('knowledge')}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 style={{
                   background: activeTab === 'knowledge' ? 'var(--card)' : 'transparent',
                   color: activeTab === 'knowledge' ? 'var(--ink)' : 'var(--ink-2)',
@@ -941,8 +954,9 @@ export default function Home() {
                 <span>Knowledge Base</span>
               </button>
               <button
-                onClick={() => { setViewMode('standard'); setActiveTab('compliance'); }}
-                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                type="button"
+                onClick={() => switchWorkspaceTab('compliance')}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 style={{
                   background: activeTab === 'compliance' ? 'var(--card)' : 'transparent',
                   color: activeTab === 'compliance' ? 'var(--ink)' : 'var(--ink-2)',
@@ -954,8 +968,9 @@ export default function Home() {
                 <span>Compliance</span>
               </button>
               <button
-                onClick={() => { setViewMode('standard'); setActiveTab('admin'); }}
-                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                type="button"
+                onClick={() => switchWorkspaceTab('admin')}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 style={{
                   background: activeTab === 'admin' ? 'var(--card)' : 'transparent',
                   color: activeTab === 'admin' ? 'var(--ink)' : 'var(--ink-2)',
@@ -967,8 +982,9 @@ export default function Home() {
                 <span>Admin &amp; CMS</span>
               </button>
               <button
-                onClick={() => { setViewMode('standard'); setActiveTab('pitch'); }}
-                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                type="button"
+                onClick={() => switchWorkspaceTab('pitch')}
+                className="px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 style={{
                   background: activeTab === 'pitch' ? 'var(--card)' : 'transparent',
                   color: activeTab === 'pitch' ? 'var(--ink)' : 'var(--ink-2)',
@@ -981,8 +997,8 @@ export default function Home() {
               </button>
             </div>
 
-            {/* Website Pages Quick Navigation */}
-            <nav aria-label="Website pages" className="flex items-center gap-1.5 overflow-x-auto text-[11px] font-medium">
+            {/* Website Pages Quick Navigation (wraps cleanly without horizontal clipping) */}
+            <nav aria-label="Website pages" className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
               {PUBLIC_NAV_LINKS.filter(l => l.href !== '/' && l.href !== '/privacy' && l.href !== '/terms').map(link => (
                 <Link
                   key={link.href}
@@ -1409,6 +1425,7 @@ export default function Home() {
 
               {/* Chat Feed */}
               <div 
+                ref={chatContainerRef}
                 className="flex-1 p-5 overflow-y-auto space-y-5 min-h-[340px]"
                 style={{ background: 'var(--canvas)' }}
               >
@@ -1552,7 +1569,6 @@ export default function Home() {
                     </div>
                   </div>
                 )}
-                <div ref={chatEndRef} />
               </div>
 
               {/* Preset Query Chips */}
@@ -2625,7 +2641,7 @@ export default function Home() {
             </div>
 
             {/* Slide Navigation Carousel Bar */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+            <div className="flex flex-wrap items-center gap-2 pb-1">
               {[
                 "1. Executive Summary",
                 "2. The $47B Problem",
@@ -3005,9 +3021,9 @@ export default function Home() {
                       <div className="text-xs space-y-1.5" style={{ color: 'var(--ink)' }}>
                         <p className="font-bold">Shashank J</p>
                         <p className="text-[11px] font-mono-code" style={{ color: 'var(--ink-2)' }}>Founder &amp; Head of Technology</p>
-                        <p className="text-[11px] font-mono-code">Email: shashank.j8426@gmail.com</p>
+                        <p className="text-[11px] font-mono-code">Email: {cms.siteSettings.supportEmail} · shashank.j8426@gmail.com</p>
                         <p className="text-[11px] font-mono-code">Phone: +91 9449478126</p>
-                        <p className="text-[11px] font-mono-code">Live Platform: https://frontend-pi-ten-67.vercel.app</p>
+                        <p className="text-[11px] font-mono-code">Live Platform: https://ricoz-sop-tutor.pages.dev/</p>
                       </div>
                     </div>
                   </div>
@@ -3038,16 +3054,6 @@ export default function Home() {
               </div>
 
             </div>
-
-            {/* Website CMS Control Center (All 10 Pages, Customer Video & B2B Pricing) */}
-            <AdminCmsPanel
-              authToken={authToken}
-              userRole={currentUser?.role}
-              onRequestSignIn={() => {
-                setShowAuthModal(true);
-                setAuthMode('signin');
-              }}
-            />
 
           </div>
         )}
