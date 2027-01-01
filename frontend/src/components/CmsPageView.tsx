@@ -19,10 +19,13 @@ import {
   MapPin,
   Send,
   Megaphone,
-  Search
+  Search,
+  Eye,
+  X,
+  ArrowUpRight
 } from 'lucide-react';
 import { useCmsState } from '@/lib/cmsClient';
-import { BlogPostItem, CmsState, CmsMutation } from '@/lib/cmsStore';
+import { BlogPostItem, CareerRoleItem, CmsState, CmsMutation } from '@/lib/cmsStore';
 import { SafeMediaImage } from './SafeMediaImage';
 
 export type PublicPageType =
@@ -384,12 +387,47 @@ function CareersSection({
   mutateCms: (mutation: CmsMutation, authToken?: string) => Promise<CmsState>;
 }) {
   const [selectedRoleId, setSelectedRoleId] = useState(cms.careers[0]?.id || 'general');
+  const [detailRole, setDetailRole] = useState<CareerRoleItem | null>(null);
+  const [roleSearch, setRoleSearch] = useState('');
+  const [deptFilter, setDeptFilter] = useState('All');
+  const [typeFilter, setTypeFilter] = useState('All');
+  const [workModeFilter, setWorkModeFilter] = useState('All');
+  const [locationFilter, setLocationFilter] = useState('All');
   const [form, setForm] = useState({ applicantName: '', email: '', portfolioUrl: '', experienceSummary: '' });
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const openRoles = cms.careers.filter(r => r.isOpen !== false);
+  const departments = ['All', ...Array.from(new Set(openRoles.map(r => r.department).filter(Boolean)))];
+  const jobTypes = ['All', ...Array.from(new Set(openRoles.map(r => r.type).filter(Boolean)))];
+  const workModes = ['All', ...Array.from(new Set(openRoles.map(r => r.workMode || 'Remote').filter(Boolean)))];
+  const locations = ['All', ...Array.from(new Set(openRoles.map(r => r.location).filter(Boolean)))];
+
+  const filteredRoles = openRoles.filter(role => {
+    const q = roleSearch.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      role.title.toLowerCase().includes(q) ||
+      role.summary.toLowerCase().includes(q) ||
+      role.department.toLowerCase().includes(q) ||
+      role.location.toLowerCase().includes(q) ||
+      role.requirements.some(req => req.toLowerCase().includes(q));
+    const matchesDept = deptFilter === 'All' || role.department === deptFilter;
+    const matchesType = typeFilter === 'All' || role.type === typeFilter;
+    const matchesMode = workModeFilter === 'All' || (role.workMode || 'Remote') === workModeFilter;
+    const matchesLoc = locationFilter === 'All' || role.location === locationFilter;
+    return matchesSearch && matchesDept && matchesType && matchesMode && matchesLoc;
+  });
+
   const chosenRole = openRoles.find(r => r.id === selectedRoleId) || openRoles[0];
+
+  const selectForApplication = (roleId: string) => {
+    setSelectedRoleId(roleId);
+    setDetailRole(null);
+    if (typeof document !== 'undefined') {
+      document.getElementById('careers-apply-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
 
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -410,7 +448,7 @@ function CareersSection({
       setForm({ applicantName: '', email: '', portfolioUrl: '', experienceSummary: '' });
       setStatusMsg({
         ok: true,
-        text: 'Application recorded! Our People & Founders team can view it directly inside Admin Console.'
+        text: 'Application recorded! Our People & Founders team can review and advance it directly inside Admin -> Jobs.'
       });
     } catch {
       setStatusMsg({ ok: false, text: 'Please fill in all required fields cleanly.' });
@@ -422,41 +460,293 @@ function CareersSection({
   return (
     <div className="space-y-8">
       <PageHeader
-        badge="Careers & Co-Founders"
+        badge="Public Jobs &amp; Careers Board"
         title="Build the Operating System for Enterprise SOPs With Us"
-        subtitle="Join our founding technology, design, operations, and commercial team. Apply below directly into our Admin CMS talent pipeline."
+        subtitle="Join our founding technology, design, operations, and commercial team. Filter roles below, inspect requirements, and apply straight into our Admin Jobs &amp; Hiring Console."
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 space-y-4">
-          {openRoles.map(role => (
-            <div key={role.id} className="border rounded-2xl p-5 space-y-3" style={{ background: 'var(--card)', borderColor: selectedRoleId === role.id ? 'var(--accent)' : 'var(--line)' }}>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full" style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}>
-                    {role.department} · {role.type}
-                  </span>
-                  <h2 className="font-editorial text-lg font-bold mt-1.5" style={{ color: 'var(--ink)' }}>{role.title}</h2>
-                  <p className="text-[11px] font-mono-code" style={{ color: 'var(--ink-3)' }}>
-                    {role.location} · {role.compensation}
-                  </p>
+      {/* Search & Multi-Axis Filter Bar (matching Public Jobs & Careers Board layout) */}
+      <div className="border rounded-2xl p-4 space-y-3" style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}>
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <div
+            className="flex-1 flex items-center gap-2 rounded-xl border px-3.5 py-2"
+            style={{ background: 'var(--card)', borderColor: 'var(--line-strong)' }}
+          >
+            <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--ink-3)' }} />
+            <input
+              type="text"
+              value={roleSearch}
+              onChange={e => setRoleSearch(e.target.value)}
+              placeholder="Search role, skill, department, location..."
+              aria-label="Search open career roles"
+              className="w-full bg-transparent text-xs focus:outline-none"
+              style={{ color: 'var(--ink)' }}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setRoleSearch('');
+              setDeptFilter('All');
+              setTypeFilter('All');
+              setWorkModeFilter('All');
+              setLocationFilter('All');
+            }}
+            className="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer shrink-0"
+            style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+          >
+            {roleSearch || deptFilter !== 'All' || typeFilter !== 'All' || workModeFilter !== 'All' || locationFilter !== 'All'
+              ? 'Reset Filters'
+              : `Search (${filteredRoles.length})`}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          <select
+            aria-label="Filter by Department"
+            value={deptFilter}
+            onChange={e => setDeptFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl border focus:outline-none"
+            style={{ background: 'var(--ok-bg)', borderColor: 'var(--cyan-border)', color: 'var(--ink)' }}
+          >
+            {departments.map(d => (
+              <option key={d} value={d}>{d === 'All' ? 'All Departments' : d}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter by Job Type"
+            value={typeFilter}
+            onChange={e => setTypeFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl border focus:outline-none"
+            style={{ background: 'var(--ok-bg)', borderColor: 'var(--cyan-border)', color: 'var(--ink)' }}
+          >
+            {jobTypes.map(t => (
+              <option key={t} value={t}>{t === 'All' ? 'All Job Types' : t}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter by Work Mode"
+            value={workModeFilter}
+            onChange={e => setWorkModeFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl border focus:outline-none"
+            style={{ background: 'var(--warm-cream)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+          >
+            {workModes.map(m => (
+              <option key={m} value={m}>{m === 'All' ? 'All Work Modes' : m}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter by Location"
+            value={locationFilter}
+            onChange={e => setLocationFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl border focus:outline-none"
+            style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+          >
+            {locations.map(l => (
+              <option key={l} value={l}>{l === 'All' ? 'All Locations' : l}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Role Cards Grid */}
+      {filteredRoles.length === 0 ? (
+        <div className="border rounded-2xl p-8 text-center text-xs" style={{ background: 'var(--card)', borderColor: 'var(--line)', color: 'var(--ink-3)' }}>
+          No open roles match your active filters. Try clearing filters above.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredRoles.map(role => {
+            const appliedCount = cms.applications.filter(a => a.roleId === role.id || a.roleTitle === role.title).length;
+            return (
+              <article
+                key={role.id}
+                className="border rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all shadow-xs"
+                style={{
+                  background: 'var(--canvas)',
+                  borderColor: selectedRoleId === role.id ? 'var(--accent)' : 'var(--line)'
+                }}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold" style={{ color: 'var(--ink-2)' }}>
+                      {cms.siteSettings.brandName}
+                    </span>
+                    <span
+                      className="text-[10px] font-mono-code px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
+                      style={{ background: 'var(--ok-bg)', color: 'var(--ok)' }}
+                    >
+                      <Briefcase className="h-3 w-3" />
+                      <span>{role.openingsCount || 1} Opening</span>
+                    </span>
+                  </div>
+
+                  <div>
+                    <h2 className="font-editorial text-lg font-bold flex items-center gap-1" style={{ color: 'var(--ink)' }}>
+                      <span>{role.title}</span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0" style={{ color: 'var(--ok)' }} />
+                    </h2>
+                    <p className="text-xs leading-relaxed mt-1.5 line-clamp-3" style={{ color: 'var(--ink-2)' }}>
+                      {role.summary}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 text-[10px] font-medium">
+                    <span className="px-2.5 py-0.5 rounded-full" style={{ background: 'var(--ok-bg)', color: 'var(--ok)' }}>
+                      {role.department}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full" style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}>
+                      {role.type}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full" style={{ background: 'var(--warm-cream)', color: 'var(--warn)' }}>
+                      {role.workMode || role.location}
+                    </span>
+                    {appliedCount > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-full font-mono-code" style={{ background: 'var(--pill)', color: 'var(--ink-2)' }}>
+                        {appliedCount} applied
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedRoleId(role.id)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
-                  style={{
-                    background: selectedRoleId === role.id ? 'var(--accent)' : 'var(--canvas)',
-                    color: selectedRoleId === role.id ? 'var(--on-accent)' : 'var(--ink)',
-                    border: '1px solid var(--line-strong)'
-                  }}
-                >
-                  {selectedRoleId === role.id ? 'Selected' : 'Apply for Role'}
-                </button>
+
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t" style={{ borderColor: 'var(--line)' }}>
+                  <button
+                    type="button"
+                    onClick={() => setDetailRole(role)}
+                    className="py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>View Details</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => selectForApplication(role.id)}
+                    className="py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    <span>{selectedRoleId === role.id ? 'Selected' : 'Apply Now'}</span>
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Role Application Form */}
+      <form
+        id="careers-apply-form"
+        onSubmit={handleApply}
+        className="max-w-3xl border rounded-3xl p-6 sm:p-8 space-y-4 shadow-xs"
+        style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)' }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Briefcase className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+            <h2 className="font-editorial text-xl font-bold" style={{ color: 'var(--ink)' }}>Submit Application</h2>
+          </div>
+          <span className="text-xs px-3 py-1 rounded-full font-medium" style={{ background: 'var(--ok-bg)', color: 'var(--ok)' }}>
+            Role: {chosenRole?.title || 'Open Role'}
+          </span>
+        </div>
+
+        {statusMsg && (
+          <div
+            className="text-xs p-3 rounded-xl border"
+            style={{
+              background: statusMsg.ok ? 'var(--ok-bg)' : 'var(--clash-bg)',
+              borderColor: 'var(--line)',
+              color: statusMsg.ok ? 'var(--ok)' : 'var(--clash)'
+            }}
+          >
+            {statusMsg.text}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input
+            type="text"
+            required
+            minLength={2}
+            placeholder="Full Name *"
+            value={form.applicantName}
+            onChange={e => setForm({ ...form, applicantName: e.target.value })}
+            className="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none"
+            style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+          />
+          <input
+            type="email"
+            required
+            placeholder="Email Address *"
+            value={form.email}
+            onChange={e => setForm({ ...form, email: e.target.value })}
+            className="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none"
+            style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+          />
+        </div>
+        <input
+          type="url"
+          placeholder="LinkedIn / GitHub / Portfolio URL (https://...)"
+          value={form.portfolioUrl}
+          onChange={e => setForm({ ...form, portfolioUrl: e.target.value })}
+          className="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none"
+          style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+        />
+        <textarea
+          required
+          minLength={10}
+          rows={4}
+          placeholder="Summarize your relevant experience, projects, or investment interest *"
+          value={form.experienceSummary}
+          onChange={e => setForm({ ...form, experienceSummary: e.target.value })}
+          className="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none"
+          style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+        />
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="px-6 py-2.5 rounded-xl text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-60"
+          style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+        >
+          <Send className="h-3.5 w-3.5" />
+          <span>{submitting ? 'Submitting...' : 'Submit Application'}</span>
+        </button>
+      </form>
+
+      {/* Role Details Modal */}
+      {detailRole && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
+          style={{ background: 'rgba(6, 20, 16, 0.5)' }}
+          onClick={() => setDetailRole(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-3xl border p-6 space-y-4 shadow-2xl"
+            style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)' }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b pb-3" style={{ borderColor: 'var(--line)' }}>
+              <div>
+                <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full" style={{ background: 'var(--ok-bg)', color: 'var(--ok)' }}>
+                  {detailRole.department} · {detailRole.type}
+                </span>
+                <h3 className="font-editorial text-xl font-bold mt-1.5" style={{ color: 'var(--ink)' }}>{detailRole.title}</h3>
+                <p className="text-[11px] font-mono-code mt-0.5" style={{ color: 'var(--ink-3)' }}>
+                  {detailRole.location} · {detailRole.compensation}
+                </p>
               </div>
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-2)' }}>{role.summary}</p>
-              <ul className="space-y-1">
-                {role.requirements.map((req, idx) => (
+              <button type="button" onClick={() => setDetailRole(null)} aria-label="Close role details" className="p-1 cursor-pointer">
+                <X className="h-4 w-4" style={{ color: 'var(--ink-3)' }} />
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-2)' }}>{detailRole.summary}</p>
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-mono-code uppercase font-semibold" style={{ color: 'var(--ink-3)' }}>Requirements</div>
+              <ul className="space-y-1.5">
+                {detailRole.requirements.map((req, idx) => (
                   <li key={idx} className="text-xs flex items-start gap-2" style={{ color: 'var(--ink)' }}>
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5" style={{ color: 'var(--ok)' }} />
                     <span>{req}</span>
@@ -464,87 +754,27 @@ function CareersSection({
                 ))}
               </ul>
             </div>
-          ))}
-        </div>
-
-        <form
-          onSubmit={handleApply}
-          className="lg:col-span-5 border rounded-3xl p-6 space-y-4 sticky top-28"
-          style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)' }}
-        >
-          <div className="flex items-center gap-2">
-            <Briefcase className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-            <h2 className="font-editorial text-lg font-bold" style={{ color: 'var(--ink)' }}>Submit Application</h2>
-          </div>
-
-          <div className="text-xs px-3 py-2 rounded-xl border" style={{ background: 'var(--card)', borderColor: 'var(--line)', color: 'var(--ink-2)' }}>
-            Applying for: <strong style={{ color: 'var(--ink)' }}>{chosenRole?.title || 'General Role'}</strong>
-          </div>
-
-          {statusMsg && (
-            <div
-              className="text-xs p-3 rounded-xl border"
-              style={{
-                background: statusMsg.ok ? 'var(--ok-bg)' : 'var(--clash-bg)',
-                borderColor: 'var(--line)',
-                color: statusMsg.ok ? 'var(--ok)' : 'var(--clash)'
-              }}
-            >
-              {statusMsg.text}
+            <div className="flex items-center justify-end gap-2 pt-2 border-t" style={{ borderColor: 'var(--line)' }}>
+              <button
+                type="button"
+                onClick={() => setDetailRole(null)}
+                className="px-4 py-2 rounded-xl border text-xs font-medium cursor-pointer"
+                style={{ borderColor: 'var(--line-strong)', color: 'var(--ink-2)' }}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => selectForApplication(detailRole.id)}
+                className="px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+              >
+                Apply Now
+              </button>
             </div>
-          )}
-
-          <div className="space-y-3">
-            <input
-              type="text"
-              required
-              minLength={2}
-              placeholder="Full Name *"
-              value={form.applicantName}
-              onChange={e => setForm({ ...form, applicantName: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none"
-              style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-            />
-            <input
-              type="email"
-              required
-              placeholder="Email Address *"
-              value={form.email}
-              onChange={e => setForm({ ...form, email: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none"
-              style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-            />
-            <input
-              type="url"
-              placeholder="LinkedIn / GitHub / Portfolio URL (https://...)"
-              value={form.portfolioUrl}
-              onChange={e => setForm({ ...form, portfolioUrl: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none"
-              style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-            />
-            <textarea
-              required
-              minLength={10}
-              rows={4}
-              placeholder="Summarize your relevant experience, projects, or investment interest *"
-              value={form.experienceSummary}
-              onChange={e => setForm({ ...form, experienceSummary: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none"
-              style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-            />
           </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-60"
-            style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
-          >
-            <Send className="h-3.5 w-3.5" />
-            <span>{submitting ? 'Submitting...' : 'Submit Application'}</span>
-          </button>
-        </form>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

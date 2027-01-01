@@ -2,64 +2,66 @@
 @import "tailwindcss";
 
 :root {
-  /* Crisp Modern White, Slate Black, and Electric/Light Blue */
+  /* Investor-Grade Warm Porcelain Off-White, Deep Pine Ink & Forest Emerald */
   --canvas: #FFFFFF;
-  --card: #F8FAFC;
-  --card-subtle: #F1F5F9;
-  --pill: #E2E8F0;
-  --ink: #0A0F1D;
-  --ink-2: #334155;
-  --ink-3: #64748B;
-  --line: #E2E8F0;
-  --line-strong: #CBD5E1;
-  
-  /* Primary Accent: Precision Electric / Cyan Light Blue */
-  --accent: #0284C7;
-  --accent-hover: #0369A1;
-  --accent-tint: #E0F2FE;
-  --accent-glow: rgba(2, 132, 199, 0.22);
+  --card: #FBFBF9;
+  --card-subtle: #F3F4EF;
+  --pill: #EEF0E9;
+  --ink: #111916;
+  --ink-2: #42504B;
+  --ink-3: #6B7772;
+  --line: #E3E6DE;
+  --line-strong: #CBD1C4;
+
+  /* Primary Accent: Deep Forest Emerald & Crisp Mint Tint */
+  --accent: #0D4A3E;
+  --accent-hover: #08342B;
+  --accent-tint: #E7F3EE;
+  --accent-glow: rgba(13, 74, 62, 0.18);
   --on-accent: #FFFFFF;
 
-  /* Secondary Light Blue Highlights */
-  --cyan-subtle: #F0F9FF;
-  --cyan-border: #BAE6FD;
-  --cyan-bright: #38BDF8;
+  /* Secondary Mint Highlights & Warm Cream Badges */
+  --cyan-subtle: #F0F9F5;
+  --cyan-border: #B7DFCF;
+  --cyan-bright: #10B981;
+  --warm-cream: #F6EFE2;
 
   /* Status Colors */
-  --ok: #059669;
-  --ok-bg: #ECFDF5;
-  --warn: #D97706;
-  --warn-bg: #FFFBEB;
+  --ok: #0F7657;
+  --ok-bg: #E7F6EF;
+  --warn: #B45309;
+  --warn-bg: #FEF3C7;
   --clash: #DC2626;
   --clash-bg: #FEF2F2;
 
-  --page: #F8FAFC;
-  --shadow: 0 10px 30px -5px rgba(2, 132, 199, 0.08), 0 4px 6px -2px rgba(15, 23, 42, 0.04);
+  --page: #F6F7F4;
+  --shadow: 0 10px 30px -8px rgba(13, 74, 62, 0.10), 0 4px 10px -2px rgba(17, 25, 22, 0.04);
 }
 
 .dark {
-  /* Deep Obsidian Navy Black with Crisp White Text & Vivid Cyan / Electric Blue */
-  --canvas: #090D16;
-  --card: #0F172A;
-  --card-subtle: #1E293B;
-  --pill: #1E293B;
-  --ink: #F8FAFC;
-  --ink-2: #94A3B8;
-  --ink-3: #64748B;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(56, 189, 248, 0.28);
+  /* Obsidian Pine Dark Studio with Luminous Emerald Accent */
+  --canvas: #0A1310;
+  --card: #0F1C17;
+  --card-subtle: #162721;
+  --pill: #182B24;
+  --ink: #F2F7F5;
+  --ink-2: #A6BDB4;
+  --ink-3: #6E857C;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(52, 211, 153, 0.28);
 
-  /* Primary Accent: Electric Light Cyan / Azure Blue */
-  --accent: #38BDF8;
-  --accent-hover: #0EA5E9;
-  --accent-tint: rgba(56, 189, 248, 0.14);
-  --accent-glow: rgba(56, 189, 248, 0.35);
-  --on-accent: #090D16;
+  /* Primary Accent: Luminous Mint Emerald */
+  --accent: #34D399;
+  --accent-hover: #10B981;
+  --accent-tint: rgba(52, 211, 153, 0.14);
+  --accent-glow: rgba(52, 211, 153, 0.30);
+  --on-accent: #06211B;
 
-  /* Secondary Light Blue Highlights */
-  --cyan-subtle: rgba(56, 189, 248, 0.08);
-  --cyan-border: rgba(56, 189, 248, 0.35);
-  --cyan-bright: #38BDF8;
+  /* Secondary Highlights */
+  --cyan-subtle: rgba(52, 211, 153, 0.09);
+  --cyan-border: rgba(52, 211, 153, 0.32);
+  --cyan-bright: #34D399;
+  --warm-cream: rgba(245, 158, 11, 0.14);
 
   /* Status Colors */
   --ok: #34D399;
@@ -69,8 +71,8 @@
   --clash: #F87171;
   --clash-bg: rgba(248, 113, 113, 0.14);
 
-  --page: #04070E;
-  --shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.75), 0 0 30px rgba(56, 189, 248, 0.15);
+  --page: #060B09;
+  --shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.72), 0 0 28px rgba(52, 211, 153, 0.12);
 }
 
 body {
@@ -105,11 +107,22 @@ body {
 }
 
 .glow-blue {
-  box-shadow: 0 0 25px rgba(56, 189, 248, 0.32);
+  box-shadow: 0 0 25px rgba(13, 74, 62, 0.26);
 }
 
 .glow-blue-sm {
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+  box-shadow: 0 0 12px rgba(13, 74, 62, 0.18);
+}
+
+.emerald-briefing-bg {
+  background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.22), transparent 55%),
+    linear-gradient(135deg, #08332c 0%, #0d4a3e 55%, #072822 100%);
+  background-image:
+    radial-gradient(circle at top right, rgba(52, 211, 153, 0.18), transparent 52%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(135deg, #08332c 0%, #0d4a3e 55%, #072822 100%);
+  background-size: auto, 36px 36px, 36px 36px, auto;
 }
 
 /* Keyframe Animations */
