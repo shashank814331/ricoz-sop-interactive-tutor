@@ -7,7 +7,8 @@ export type CmsCollectionName =
   | 'clients'
   | 'testimonials'
   | 'faqs'
-  | 'teamMembers';
+  | 'teamMembers'
+  | 'interviews';
 
 export interface TeamMemberItem {
   id: string;
@@ -76,8 +77,10 @@ export interface CareerRoleItem {
   title: string;
   department: string;
   type: string;
+  workMode?: string;
   location: string;
   compensation: string;
+  openingsCount?: number;
   summary: string;
   requirements: string[];
   isOpen: boolean;
@@ -129,6 +132,16 @@ export interface ContactEnquiry {
   status: 'new' | 'reviewed' | 'resolved';
 }
 
+export type ApplicationStage =
+  | 'received'
+  | 'screening'
+  | 'shortlisted'
+  | 'interview_scheduled'
+  | 'on_hold'
+  | 'hired'
+  | 'rejected'
+  | 'archived';
+
 export interface CareerApplication {
   id: string;
   roleId: string;
@@ -138,7 +151,32 @@ export interface CareerApplication {
   portfolioUrl: string;
   experienceSummary: string;
   createdAt: string;
-  status: 'received' | 'shortlisted' | 'hired' | 'archived';
+  status: ApplicationStage;
+}
+
+export interface InterviewScheduleItem {
+  id: string;
+  candidateName: string;
+  candidateEmail: string;
+  roleTitle: string;
+  roundLabel: string;
+  status: 'Technical Round' | 'Interview Scheduled' | 'Next Round' | 'Shortlisted' | 'HR Round' | 'Completed';
+  scheduledDate: string;
+  scheduledTime: string;
+  meetingLink?: string;
+  notes?: string;
+}
+
+export interface BroadcastCampaignItem {
+  id: string;
+  kind: 'push_broadcast' | 'welcome_outreach';
+  title: string;
+  message: string;
+  audienceLabel: string;
+  channels: Array<'in_app' | 'email_preview' | 'webhook_digest'>;
+  recipientCount: number;
+  createdAt: string;
+  createdBy: string;
 }
 
 export interface CmsState {
@@ -153,6 +191,8 @@ export interface CmsState {
   legal: LegalContent;
   enquiries: ContactEnquiry[];
   applications: CareerApplication[];
+  interviews: InterviewScheduleItem[];
+  broadcasts: BroadcastCampaignItem[];
 }
 
 export function sanitizeCmsText(input: string, maxLength = 4000): string {
@@ -558,7 +598,9 @@ export const DEFAULT_CMS_STATE: CmsState = {
       'By accessing VeriSOP, organizations agree to ingest only authorized company policies and maintain accurate role-based access permissions. Automated SOP guidance assists operational compliance but does not substitute certified legal, medical, or regulatory sign-off where mandated by law. Service availability is provided on an SLA basis per your active B2B tier.'
   },
   enquiries: [],
-  applications: []
+  applications: [],
+  interviews: [],
+  broadcasts: []
 };
 
 const UpsertCollectionSchema = z.enum([
@@ -568,7 +610,8 @@ const UpsertCollectionSchema = z.enum([
   'clients',
   'testimonials',
   'faqs',
-  'teamMembers'
+  'teamMembers',
+  'interviews'
 ]);
 
 export const CmsMutationSchema = z.discriminatedUnion('action', [
@@ -646,11 +689,39 @@ export const CmsMutationSchema = z.discriminatedUnion('action', [
     action: z.literal('update_submission_status'),
     target: z.enum(['enquiries', 'applications']),
     id: z.string().min(1).max(100),
-    status: z.enum(['new', 'reviewed', 'resolved', 'received', 'shortlisted', 'hired', 'archived'])
+    status: z.enum([
+      'new',
+      'reviewed',
+      'resolved',
+      'received',
+      'screening',
+      'shortlisted',
+      'interview_scheduled',
+      'on_hold',
+      'hired',
+      'rejected',
+      'archived'
+    ])
   }),
   z.object({
     action: z.literal('delete_submission'),
     target: z.enum(['enquiries', 'applications']),
+    id: z.string().min(1).max(100)
+  }),
+  z.object({
+    action: z.literal('send_broadcast'),
+    data: z.object({
+      kind: z.enum(['push_broadcast', 'welcome_outreach']),
+      title: z.string().min(2).max(160),
+      message: z.string().min(5).max(2000),
+      audienceLabel: z.string().min(2).max(100),
+      channels: z.array(z.enum(['in_app', 'email_preview', 'webhook_digest'])).min(1).max(3),
+      recipientCount: z.number().int().min(0).max(10000),
+      createdBy: z.string().max(80).optional().default('Admin')
+    })
+  }),
+  z.object({
+    action: z.literal('delete_broadcast'),
     id: z.string().min(1).max(100)
   }),
   z.object({
@@ -701,18 +772,22 @@ function sanitizeCollectionItem(collection: CmsCollectionName, raw: Record<strin
         coverImageUrl: sanitizeSafeUrl(String(raw.coverImageUrl || '')),
         isAnnouncement: raw.isAnnouncement === true
       };
-    case 'careers':
+    case 'careers': {
+      const openingsNum = Number(raw.openingsCount);
       return {
         id,
         title: sanitizeCmsText(String(raw.title || 'Open Role'), 120),
         department: sanitizeCmsText(String(raw.department || 'Technology'), 60),
         type: sanitizeCmsText(String(raw.type || 'Full-Time'), 60),
+        workMode: sanitizeCmsText(String(raw.workMode || 'Remote'), 40),
         location: sanitizeCmsText(String(raw.location || 'Remote'), 80),
         compensation: sanitizeCmsText(String(raw.compensation || 'Performance + ESOP'), 100),
+        openingsCount: Number.isFinite(openingsNum) && openingsNum >= 1 ? Math.round(openingsNum) : 1,
         summary: sanitizeCmsText(String(raw.summary || ''), 500),
         requirements: sanitizeArrayStrings(raw.requirements, [], 10),
         isOpen: raw.isOpen !== false
       };
+    }
     case 'clients':
       return {
         id,
@@ -750,6 +825,29 @@ function sanitizeCollectionItem(collection: CmsCollectionName, raw: Record<strin
         bio: sanitizeCmsText(String(raw.bio || ''), 400),
         avatarUrl: sanitizeSafeUrl(String(raw.avatarUrl || ''))
       };
+    case 'interviews': {
+      const allowedStatuses = new Set([
+        'Technical Round',
+        'Interview Scheduled',
+        'Next Round',
+        'Shortlisted',
+        'HR Round',
+        'Completed'
+      ]);
+      const rawStatus = sanitizeCmsText(String(raw.status || 'Interview Scheduled'), 40);
+      return {
+        id,
+        candidateName: sanitizeCmsText(String(raw.candidateName || 'Candidate'), 80),
+        candidateEmail: sanitizeCmsText(String(raw.candidateEmail || ''), 120),
+        roleTitle: sanitizeCmsText(String(raw.roleTitle || 'Open Role'), 120),
+        roundLabel: sanitizeCmsText(String(raw.roundLabel || 'Round 1 — Technical Review'), 120),
+        status: allowedStatuses.has(rawStatus) ? rawStatus : 'Interview Scheduled',
+        scheduledDate: sanitizeCmsText(String(raw.scheduledDate || new Date().toISOString().slice(0, 10)), 24),
+        scheduledTime: sanitizeCmsText(String(raw.scheduledTime || '15:00'), 16),
+        meetingLink: sanitizeSafeUrl(String(raw.meetingLink || '')),
+        notes: sanitizeCmsText(String(raw.notes || ''), 400)
+      };
+    }
   }
 }
 
@@ -880,10 +978,19 @@ export function applyCmsMutation(state: CmsState, mutation: CmsMutation): CmsSta
           item.id === mutation.id ? { ...item, status } : item
         );
       } else {
-        const status: CareerApplication['status'] =
-          mutation.status === 'shortlisted' || mutation.status === 'hired' || mutation.status === 'archived'
-            ? mutation.status
-            : 'received';
+        const validAppStatuses: ReadonlyArray<ApplicationStage> = [
+          'received',
+          'screening',
+          'shortlisted',
+          'interview_scheduled',
+          'on_hold',
+          'hired',
+          'rejected',
+          'archived'
+        ];
+        const status: ApplicationStage = validAppStatuses.includes(mutation.status as ApplicationStage)
+          ? (mutation.status as ApplicationStage)
+          : 'received';
         next.applications = next.applications.map(item =>
           item.id === mutation.id ? { ...item, status } : item
         );
@@ -897,6 +1004,27 @@ export function applyCmsMutation(state: CmsState, mutation: CmsMutation): CmsSta
       } else {
         next.applications = next.applications.filter(item => item.id !== mutation.id);
       }
+      return next;
+    }
+
+    case 'send_broadcast': {
+      const entry: BroadcastCampaignItem = {
+        id: `bc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        kind: mutation.data.kind,
+        title: sanitizeCmsText(mutation.data.title, 160),
+        message: sanitizeCmsText(mutation.data.message, 2000),
+        audienceLabel: sanitizeCmsText(mutation.data.audienceLabel, 100),
+        channels: mutation.data.channels,
+        recipientCount: mutation.data.recipientCount,
+        createdAt: new Date().toISOString(),
+        createdBy: sanitizeCmsText(mutation.data.createdBy || 'Admin', 80)
+      };
+      next.broadcasts = [entry, ...(next.broadcasts || [])].slice(0, 50);
+      return next;
+    }
+
+    case 'delete_broadcast': {
+      next.broadcasts = (next.broadcasts || []).filter(item => item.id !== mutation.id);
       return next;
     }
   }

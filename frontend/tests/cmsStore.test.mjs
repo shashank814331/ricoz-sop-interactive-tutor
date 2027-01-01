@@ -136,9 +136,44 @@ test('applyCmsMutation updates brand settings, manages collections, and records 
     action: 'update_submission_status',
     target: 'applications',
     id: appId,
-    status: 'shortlisted'
+    status: 'interview_scheduled'
   });
-  assert.equal(state.applications[0]?.status, 'shortlisted');
+  assert.equal(state.applications[0]?.status, 'interview_scheduled');
+
+  state = applyCmsMutation(state, {
+    action: 'upsert_item',
+    collection: 'interviews',
+    item: {
+      id: 'int_test_1',
+      candidateName: 'Neha Rao',
+      candidateEmail: 'neha@example.com',
+      roleTitle: 'AI Engineer',
+      roundLabel: 'Round 2 — System Design',
+      status: 'Technical Round',
+      scheduledDate: '2027-01-03',
+      scheduledTime: '15:00',
+      meetingLink: 'javascript:alert(1)'
+    }
+  });
+  assert.equal(state.interviews[0]?.status, 'Technical Round');
+  assert.equal(state.interviews[0]?.meetingLink, '');
+
+  state = applyCmsMutation(state, {
+    action: 'send_broadcast',
+    data: {
+      kind: 'push_broadcast',
+      title: '<b>Policy v2.0 Live</b>',
+      message: 'All teams must use MongoDB for new deployments.',
+      audienceLabel: 'All Engineering Leads',
+      channels: ['in_app', 'email_preview'],
+      recipientCount: 12,
+      createdBy: 'Shashank J'
+    }
+  });
+  assert.equal(state.broadcasts[0]?.title, 'Policy v2.0 Live');
+  const bcId = state.broadcasts[0]?.id || '';
+  state = applyCmsMutation(state, { action: 'delete_broadcast', id: bcId });
+  assert.equal(state.broadcasts.length, 0);
 
   state = applyCmsMutation(state, {
     action: 'delete_submission',

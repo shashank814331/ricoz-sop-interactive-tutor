@@ -22,7 +22,9 @@ function readLocalCms(): CmsState | null {
       ...parsed,
       siteSettings: { ...DEFAULT_CMS_STATE.siteSettings, ...(parsed.siteSettings || {}) },
       about: { ...DEFAULT_CMS_STATE.about, ...(parsed.about || {}) },
-      legal: { ...DEFAULT_CMS_STATE.legal, ...(parsed.legal || {}) }
+      legal: { ...DEFAULT_CMS_STATE.legal, ...(parsed.legal || {}) },
+      interviews: Array.isArray(parsed.interviews) ? parsed.interviews : DEFAULT_CMS_STATE.interviews,
+      broadcasts: Array.isArray(parsed.broadcasts) ? parsed.broadcasts : DEFAULT_CMS_STATE.broadcasts
     };
   } catch {
     return null;

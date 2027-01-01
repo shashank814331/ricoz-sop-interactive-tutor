@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { 
   Bot, 
@@ -26,8 +26,6 @@ import {
   ChevronRight,
   Rocket,
   Presentation,
-  History,
-  Users,
   Sliders,
   Key,
   Cpu,
@@ -43,8 +41,16 @@ import { useCmsState } from '@/lib/cmsClient';
 import { PUBLIC_NAV_LINKS } from '@/components/SiteShell';
 import { PwaInstallButton } from '@/components/PwaInstallButton';
 import { CustomerVideoShowcase } from '@/components/CustomerVideoShowcase';
-import { AdminCmsPanel } from '@/components/AdminCmsPanel';
 import { SafeMediaImage } from '@/components/SafeMediaImage';
+import {
+  AnnouncementStrip,
+  ExploreWorkspaceMenu,
+  GlobalQuickSearch,
+  AlertsBellButton,
+  EnterpriseFooter,
+  WorkspaceTabId
+} from '@/components/WorkspaceChrome';
+import { AdminOperationsConsole } from '@/components/AdminOperationsConsole';
 import {
   STATIC_TOKEN,
   staticAuthSignin,
@@ -224,11 +230,10 @@ export default function Home() {
     Array<{ id: string; action: string; details: string; userName: string; timestamp: string; severity?: string }>
   >([]);
   const [adminLoading, setAdminLoading] = useState<boolean>(false);
-  const [adminFilter, setAdminFilter] = useState<'all' | 'users' | 'documents' | 'connectors' | 'audit'>('all');
   const [adminActionMsg, setAdminActionMsg] = useState<string | null>(null);
   const [activeSlide, setActiveSlide] = useState<number>(0);
 
-  const fetchAdminData = async () => {
+  const fetchAdminData = useCallback(async () => {
     if (!authToken) return;
     setAdminLoading(true);
     try {
@@ -247,7 +252,18 @@ export default function Home() {
     } finally {
       setAdminLoading(false);
     }
-  };
+  }, [authToken]);
+
+  useEffect(() => {
+    const validTabs: WorkspaceTabId[] = ['tutor', 'stepper', 'knowledge', 'compliance', 'admin', 'pitch'];
+    const frame = window.requestAnimationFrame(() => {
+      const paramTab = new URLSearchParams(window.location.search).get('tab') as WorkspaceTabId | null;
+      if (paramTab && validTabs.includes(paramTab)) {
+        setActiveTab(paramTab);
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     if (activeTab !== 'admin' || !authToken) return;
@@ -255,7 +271,7 @@ export default function Home() {
       void fetchAdminData();
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [activeTab, authToken]);
+  }, [activeTab, authToken, fetchAdminData]);
 
   const handleAdminAction = async (payload: Record<string, unknown>) => {
     if (!authToken) return;
@@ -843,52 +859,57 @@ export default function Home() {
         </div>
       )}
 
-      {/* Enterprise Editorial 2-Row Header */}
+      <AnnouncementStrip
+        brandName={cms.siteSettings.brandName}
+        onPrimaryAction={() => switchWorkspaceTab('tutor')}
+      />
+
+      {/* Enterprise Editorial Header with Unified Navigation & Global Search (/) */}
       <header
         className="border-b backdrop-blur sticky top-0 z-40 transition-colors shadow-xs"
         style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}
       >
-        {/* Row 1: Brand Identity & Controls */}
+        {/* Row 1: Brand Identity, Explore Workspace, Search (/) & Utility Actions */}
         <div className="max-w-7xl mx-auto px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5">
-            <SafeMediaImage
-              src={cms.siteSettings.logoUrl}
-              alt={`${cms.siteSettings.brandName} logo`}
-              width={40}
-              height={40}
-              className="h-10 w-10 rounded-xl object-cover shadow-sm transition-transform hover:scale-105 shrink-0"
-              fallback={
-                <div
-                  className="h-10 w-10 rounded-xl flex items-center justify-center font-bold text-base shadow-sm transition-transform hover:scale-105 shrink-0"
-                  style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
-                >
-                  <Bot className="h-5 w-5" />
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5">
+              <SafeMediaImage
+                src={cms.siteSettings.logoUrl}
+                alt={`${cms.siteSettings.brandName} logo`}
+                width={38}
+                height={38}
+                className="h-9 w-9 rounded-xl object-cover shadow-sm transition-transform hover:scale-105 shrink-0"
+                fallback={
+                  <div
+                    className="h-9 w-9 rounded-xl flex items-center justify-center font-bold text-base shadow-sm transition-transform hover:scale-105 shrink-0"
+                    style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+                  >
+                    <Bot className="h-5 w-5" />
+                  </div>
+                }
+              />
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="font-editorial text-lg font-bold tracking-tight" style={{ color: 'var(--ink)' }}>
+                    {cms.siteSettings.brandName}
+                  </h1>
+                  <span
+                    className="text-[10px] px-2 py-0.5 rounded-full font-mono-code border hidden xl:inline-block"
+                    style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)', color: 'var(--ink-2)' }}
+                  >
+                    CATALOG #86
+                  </span>
                 </div>
-              }
-            />
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="font-editorial text-xl font-semibold tracking-tight" style={{ color: 'var(--ink)' }}>
-                  {cms.siteSettings.brandName}
-                </h1>
-                <span
-                  className="text-[10px] px-2 py-0.5 rounded-full font-mono-code border"
-                  style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)', color: 'var(--ink-2)' }}
-                >
-                  CATALOG #86
-                </span>
-                <span
-                  className="text-[10px] px-2 py-0.5 rounded-full font-mono-code border hidden sm:inline-block"
-                  style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--accent)' }}
-                >
-                  v2.0 PRODUCTION
-                </span>
+                <p className="text-[11px] hidden lg:block" style={{ color: 'var(--ink-3)' }}>
+                  {cms.siteSettings.tagline}
+                </p>
               </div>
-              <p className="text-xs hidden md:block mt-0.5" style={{ color: 'var(--ink-2)' }}>
-                {cms.siteSettings.tagline}
-              </p>
             </div>
+
+            <ExploreWorkspaceMenu onSelectTab={switchWorkspaceTab} />
           </div>
+
+          <GlobalQuickSearch cms={cms} onSelectTab={switchWorkspaceTab} extraSops={docs} />
 
           <div className="flex items-center gap-2 flex-wrap">
             <PwaInstallButton compact />
@@ -918,6 +939,8 @@ export default function Home() {
                 Board View
               </button>
             </div>
+
+            <AlertsBellButton cms={cms} />
 
             {currentUser ? (
               <div className="flex items-center gap-2 px-3 py-1 rounded-full border shadow-xs" style={{ background: 'var(--card)', borderColor: 'var(--line-strong)' }}>
@@ -971,7 +994,7 @@ export default function Home() {
                 borderColor: 'var(--line-strong)',
                 color: 'var(--ink)'
               }}
-              title={`Switch to ${theme === 'dark' ? 'Warm Paper & Ink (Light)' : 'Obsidian Studio (Dark)'} Theme`}
+              title={`Switch to ${theme === 'dark' ? 'Warm Porcelain & Emerald (Light)' : 'Obsidian Pine (Dark)'} Theme`}
             >
               {theme === 'dark' ? (
                 <>
@@ -1408,77 +1431,142 @@ export default function Home() {
         {/* ========================================================================= */}
         {activeTab === 'tutor' && (
           <div className="space-y-8 flex-1">
-            {/* Editorial Hero Banner, Vision & Core USPs managed by Admin CMS */}
-            <div
-              className="border rounded-2xl p-5 space-y-5 shadow-xs"
-              style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
-            >
+            {/* Split Editorial Welcome Hero Card + Quick Shortcut Strip */}
+            <div className="space-y-4">
               {cms.siteSettings.heroBannerUrl && (
                 <SafeMediaImage
                   src={cms.siteSettings.heroBannerUrl}
                   alt={`${cms.siteSettings.brandName} platform banner`}
                   width={1200}
                   height={320}
-                  className="w-full max-h-52 object-cover rounded-xl border"
+                  className="w-full max-h-52 object-cover rounded-3xl border"
                 />
               )}
 
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="space-y-1.5 max-w-3xl">
-                  <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full uppercase font-semibold" style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}>
-                    {cms.siteSettings.brandName} · {cms.siteSettings.companyName}
-                  </span>
-                  <h2 className="font-editorial text-xl md:text-2xl font-bold tracking-tight" style={{ color: 'var(--ink)' }}>
+              <div
+                className="border rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-xs"
+                style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
+              >
+                <div className="lg:col-span-7 space-y-4">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-medium" style={{ color: 'var(--ink-2)' }}>
+                      Welcome to {cms.siteSettings.brandName}
+                    </span>
+                    <span
+                      className="text-[10px] font-mono-code px-2 py-0.5 rounded-full"
+                      style={{ background: 'var(--ok-bg)', color: 'var(--ok)' }}
+                    >
+                      {cms.siteSettings.companyName}
+                    </span>
+                  </div>
+                  <h2 className="font-editorial text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.12]" style={{ color: 'var(--ink)' }}>
                     {cms.siteSettings.heroTitle}
                   </h2>
-                  <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-2)' }}>
+                  <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--ink-2)' }}>
                     {cms.siteSettings.heroSubtitle}
                   </p>
-                  <p className="text-[11px] leading-relaxed pt-0.5" style={{ color: 'var(--ink-3)' }}>
-                    <strong style={{ color: 'var(--ink)' }}>Vision:</strong> {cms.about.vision}
-                  </p>
+                  <div className="space-y-2 pt-1">
+                    {(cms.siteSettings.usps || []).slice(0, 3).map((usp, idx) => (
+                      <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-[13px]" style={{ color: 'var(--ink)' }}>
+                        <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" style={{ color: 'var(--ok)' }} />
+                        <span>{usp}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => document.getElementById('sop-tutor-input')?.focus()}
+                      className="px-5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs"
+                      style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>{cms.siteSettings.heroCtaLabel}</span>
+                    </button>
+                    <a
+                      href="#customer-video-showcase"
+                      className="px-4 py-2.5 rounded-full border text-xs font-medium cursor-pointer"
+                      style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                    >
+                      Watch 3-Min Demo
+                    </a>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => document.getElementById('sop-tutor-input')?.focus()}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
-                    style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>{cms.siteSettings.heroCtaLabel}</span>
-                  </button>
-                  <a
-                    href="#customer-video-showcase"
-                    className="px-3.5 py-2 rounded-xl border text-xs font-medium cursor-pointer"
-                    style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-                  >
-                    Watch 3-Min Demo
-                  </a>
-                  <Link
-                    href="/services"
-                    className="px-3.5 py-2 rounded-xl border text-xs font-medium"
-                    style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--accent)' }}
-                  >
-                    B2B Pricing →
-                  </Link>
+
+                {/* Right-hand Quick Action Cards matching Screenshot Split Layout */}
+                <div className="lg:col-span-5 lg:border-l lg:pl-6 space-y-5" style={{ borderColor: 'var(--line)' }}>
+                  <span className="text-[11px] font-mono-code uppercase font-semibold block" style={{ color: 'var(--ink-3)' }}>
+                    Enterprise Operations &amp; CMS
+                  </span>
+                  <div className="space-y-2">
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-2)' }}>
+                      Manage all 10 interconnected website pages, hiring pipelines, broadcasts &amp; SOP ingestion live
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => switchWorkspaceTab('admin')}
+                      className="px-4 py-2 rounded-full border text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                      style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                    >
+                      <span>Open Admin &amp; Jobs Console</span>
+                      <ArrowRight className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                    </button>
+                  </div>
+                  <div className="space-y-2 pt-3 border-t" style={{ borderColor: 'var(--line)' }}>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-2)' }}>
+                      Browse transparent B2B plans, verified team stories, or apply directly on our Public Job Board
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Link
+                        href="/services"
+                        className="px-4 py-2 rounded-full border text-xs font-semibold inline-flex items-center gap-1"
+                        style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                      >
+                        <span>B2B Pricing</span>
+                      </Link>
+                      <Link
+                        href="/careers"
+                        className="px-4 py-2 rounded-full border text-xs font-semibold inline-flex items-center gap-1"
+                        style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--accent)' }}
+                      >
+                        <span>Public Job Board ({cms.careers.filter(r => r.isOpen).length})</span>
+                      </Link>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {(cms.siteSettings.usps || []).length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t" style={{ borderColor: 'var(--line)' }}>
-                  {cms.siteSettings.usps.slice(0, 3).map((usp, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 rounded-xl border flex items-start gap-2.5 text-xs"
-                      style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}
-                    >
-                      <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" style={{ color: 'var(--ok)' }} />
-                      <span className="leading-relaxed" style={{ color: 'var(--ink-2)' }}>{usp}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {/* Quick Shortcut Pill Bar matching ch_03 */}
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { label: '+ Ask SOP Tutor', action: () => document.getElementById('sop-tutor-input')?.focus() },
+                  { label: `+ SOP Stepper (${completedCount}/${activeSteps.length})`, action: () => switchWorkspaceTab('stepper') },
+                  { label: `+ Knowledge Base (${docs.length})`, action: () => switchWorkspaceTab('knowledge') },
+                  { label: '+ Compliance Shield', action: () => switchWorkspaceTab('compliance') },
+                  { label: '+ Admin & Jobs Console', action: () => switchWorkspaceTab('admin') },
+                  { label: '+ 9-Slide Investor Deck', action: () => switchWorkspaceTab('pitch') }
+                ].map(item => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={item.action}
+                    className="px-3.5 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition-colors hover:opacity-85"
+                    style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+                {PUBLIC_NAV_LINKS.filter(l => l.href !== '/' && l.href !== '/privacy' && l.href !== '/terms').map(pg => (
+                  <Link
+                    key={pg.href}
+                    href={pg.href}
+                    className="px-3.5 py-1.5 rounded-full border text-xs font-medium transition-colors hover:opacity-85"
+                    style={{ background: 'var(--canvas)', borderColor: 'var(--line)', color: 'var(--ink-2)' }}
+                  >
+                    + {pg.label}
+                  </Link>
+                ))}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -2341,7 +2429,7 @@ export default function Home() {
                   <span>+ Ingest Custom SOP</span>
                 </button>
 
-                <div className="flex items-center gap-2 overflow-x-auto text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   <Filter className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--ink-3)' }} />
                 {categories.map((cat, idx) => (
                   <button
@@ -3156,357 +3244,39 @@ export default function Home() {
 
         
         {/* ========================================================================= */}
-        {/* TAB 5: ENTERPRISE ADMIN CONSOLE & RBAC MANAGEMENT                        */}
+        {/* TAB 5: ENTERPRISE ADMIN & JOBS SIDEBAR CONSOLE                           */}
         {/* ========================================================================= */}
         {activeTab === 'admin' && (
-          <div className="space-y-6">
-            
-            {/* Admin Header with RBAC indicator */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-4 border-b gap-3" style={{ borderColor: 'var(--line)' }}>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-mono-code px-2 py-0.5 rounded-full uppercase font-semibold" style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}>
-                    Enterprise Governance &amp; RBAC Control
-                  </span>
-                  <span className="text-xs font-mono-code" style={{ color: 'var(--ink-3)' }}>
-                    Role: {currentUser ? currentUser.role : 'Unauthenticated (Sign In as Admin)'}
-                  </span>
-                </div>
-                <h2 className="font-editorial text-2xl font-bold tracking-tight mt-1" style={{ color: 'var(--ink)' }}>
-                  Executive Knowledge &amp; Ingestion Admin Dashboard
-                </h2>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--ink-2)' }}>
-                  Inspect multi-source connectors, manage user RBAC privileges, audit RAG index status, and supervise operational changes.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={fetchAdminData}
-                  disabled={adminLoading}
-                  className="px-3.5 py-2 rounded-xl border text-xs font-mono-code flex items-center gap-1.5 shadow-xs transition-transform hover:scale-102 cursor-pointer disabled:opacity-50"
-                  style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${adminLoading ? 'animate-spin' : ''}`} style={{ color: 'var(--accent)' }} />
-                  <span>Refresh Telemetry</span>
-                </button>
-                <button
-                  onClick={() => setShowDocModal(true)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold shadow-sm flex items-center gap-1.5 transition-transform hover:scale-102 cursor-pointer"
-                  style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
-                >
-                  <PlusCircle className="h-4 w-4" />
-                  <span>+ Ingest SOP Document</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Notification / Action Message */}
-            {adminActionMsg && (
-              <div className="p-3.5 rounded-xl border text-xs flex items-center justify-between" style={{ background: 'var(--accent-tint)', borderColor: 'var(--accent)', color: 'var(--accent)' }}>
-                <span className="font-medium">{adminActionMsg}</span>
-                <button onClick={() => setAdminActionMsg(null)}><X className="h-4 w-4" /></button>
-              </div>
-            )}
-
-            {!currentUser && (
-              <div className="p-6 rounded-2xl border text-center space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--line-strong)' }}>
-                <Lock className="h-8 w-8 mx-auto" style={{ color: 'var(--accent)' }} />
-                <h3 className="font-editorial text-lg font-bold" style={{ color: 'var(--ink)' }}>Administrative Authentication Required</h3>
-                <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--ink-2)' }}>
-                  Sign in with an Organization Administrator or Department Lead credential to unlock live source synchronization, role mutations, and document governance.
-                </p>
-                <button
-                  onClick={() => { setShowAuthModal(true); setAuthMode('signin'); }}
-                  className="px-5 py-2 rounded-xl text-xs font-semibold shadow-xs cursor-pointer"
-                  style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
-                >
-                  Sign In as Lead Administrator
-                </button>
-              </div>
-            )}
-
-            {/* Executive KPI Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="border rounded-2xl p-4 shadow-xs" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-                <span className="text-[11px] font-mono-code uppercase block" style={{ color: 'var(--ink-3)' }}>Total Indexed SOPs</span>
-                <span className="text-3xl font-bold font-mono-code block mt-1" style={{ color: 'var(--ink)' }}>
-                  {adminStats?.totalDocuments ?? docs.length}
-                </span>
-                <span className="text-[11px] font-mono-code block mt-1" style={{ color: 'var(--ok)' }}>
-                  {adminStats?.activeDocuments ?? docs.length} Active / 0 Deprecated
-                </span>
-              </div>
-
-              <div className="border rounded-2xl p-4 shadow-xs" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-                <span className="text-[11px] font-mono-code uppercase block" style={{ color: 'var(--ink-3)' }}>Connected Platforms</span>
-                <span className="text-3xl font-bold font-mono-code block mt-1" style={{ color: 'var(--accent)' }}>
-                  {adminStats?.connectedSourcesCount ?? 4}
-                </span>
-                <span className="text-[11px] font-mono-code block mt-1" style={{ color: 'var(--ink-2)' }}>
-                  Notion, Drive, Confluence, Upload
-                </span>
-              </div>
-
-              <div className="border rounded-2xl p-4 shadow-xs" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-                <span className="text-[11px] font-mono-code uppercase block" style={{ color: 'var(--ink-3)' }}>Active Team Members</span>
-                <span className="text-3xl font-bold font-mono-code block mt-1" style={{ color: 'var(--ink)' }}>
-                  {adminStats?.totalUsers ?? (adminUsers.length || 5)}
-                </span>
-                <span className="text-[11px] font-mono-code block mt-1" style={{ color: 'var(--ink-2)' }}>
-                  {adminStats?.totalAdmins ?? 2} Privileged Leads
-                </span>
-              </div>
-
-              <div className="border rounded-2xl p-4 shadow-xs" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-                <span className="text-[11px] font-mono-code uppercase block" style={{ color: 'var(--ink-3)' }}>Hierarchical Chunks</span>
-                <span className="text-3xl font-bold font-mono-code block mt-1" style={{ color: 'var(--ok)' }}>
-                  {adminStats?.totalChunksIndexed ?? (docs.length * 5)}
-                </span>
-                <span className="text-[11px] font-mono-code block mt-1" style={{ color: 'var(--ok)' }}>
-                  384-Dim Normalized Vector Corpus
-                </span>
-              </div>
-            </div>
-
-            {/* Ingestion Connectors Grid */}
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-editorial text-lg font-bold" style={{ color: 'var(--ink)' }}>
-                  Multi-Source Ingestion Adapters &amp; Real-Time Synchronization
-                </h3>
-                <span className="text-xs font-mono-code" style={{ color: 'var(--ink-3)' }}>
-                  Automated Webhook &amp; REST Ingestion Status
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {(adminConnectors.length > 0 ? adminConnectors : [
-                  { platform: 'notion', name: 'Notion Enterprise Workspace', connected: true, docCount: 2, lastSync: 'Recently', syncStatus: 'synced' },
-                  { platform: 'google_drive', name: 'Google Drive Shared Drives', connected: true, docCount: 2, lastSync: 'Recently', syncStatus: 'synced' },
-                  { platform: 'confluence', name: 'Atlassian Confluence Space', connected: true, docCount: 2, lastSync: 'Recently', syncStatus: 'synced' },
-                  { platform: 'custom_upload', name: 'Direct Operational Ingestion', connected: true, docCount: 1, lastSync: 'Live', syncStatus: 'idle' },
-                ]).map(conn => (
-                  <div key={conn.platform} className="border rounded-2xl p-4 space-y-3 shadow-xs" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono-code font-bold uppercase" style={{ color: 'var(--accent)' }}>
-                        {conn.platform.replace('_', ' ')}
-                      </span>
-                      <span className="flex items-center gap-1.5 text-[10px] font-mono-code px-2 py-0.5 rounded-full" style={{ background: 'var(--ok-bg)', color: 'var(--ok)' }}>
-                        <span className="h-1.5 w-1.5 rounded-full animate-ping" style={{ background: 'var(--ok)' }} />
-                        CONNECTED
-                      </span>
-                    </div>
-
-                    <div>
-                      <h4 className="text-xs font-bold font-editorial" style={{ color: 'var(--ink)' }}>{conn.name}</h4>
-                      <p className="text-[11px] font-mono-code mt-0.5" style={{ color: 'var(--ink-2)' }}>
-                        {conn.docCount} documents indexed in vector space
-                      </p>
-                    </div>
-
-                    <div className="pt-2 border-t flex items-center justify-between text-[11px] font-mono-code" style={{ borderColor: 'var(--line)' }}>
-                      <span style={{ color: 'var(--ink-3)' }}>Status: {conn.syncStatus}</span>
-                      <button
-                        onClick={() => handleAdminAction({ action: 'sync_connector', platform: conn.platform })}
-                        className="px-2.5 py-1 rounded-lg border text-[10px] font-semibold flex items-center gap-1 hover:border-cyan-400 transition-colors cursor-pointer"
-                        style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-                      >
-                        <RefreshCw className="h-3 w-3" />
-                        <span>Sync Now</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Document Index Table & Audit Logs Split */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              
-              {/* Document Registry Table (2 cols) */}
-              <div className="lg:col-span-2 border rounded-2xl p-5 shadow-xs space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-editorial text-lg font-bold" style={{ color: 'var(--ink)' }}>
-                      Enterprise Document Corpus Registry
-                    </h3>
-                    <p className="text-xs" style={{ color: 'var(--ink-2)' }}>
-                      Manage version lifecycle, review chunk density, or deprecate outdated operational policies.
-                    </p>
-                  </div>
-                  <span className="text-xs font-mono-code px-2.5 py-1 rounded-full border" style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)', color: 'var(--ink-2)' }}>
-                    {docs.length} Active Docs
-                  </span>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b font-mono-code text-[11px]" style={{ borderColor: 'var(--line)', color: 'var(--ink-3)' }}>
-                        <th className="pb-2">Title &amp; Source</th>
-                        <th className="pb-2">Department</th>
-                        <th className="pb-2">Version</th>
-                        <th className="pb-2">Status</th>
-                        <th className="pb-2 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y" style={{ borderColor: 'var(--line)' }}>
-                      {docs.map(doc => (
-                        <tr key={doc.id} className="hover:bg-cyan-50/20 dark:hover:bg-cyan-950/20 transition-colors">
-                          <td className="py-2.5 pr-2">
-                            <div className="font-medium truncate max-w-xs" style={{ color: 'var(--ink)' }}>{doc.title}</div>
-                            <div className="text-[10px] font-mono-code uppercase" style={{ color: 'var(--accent)' }}>{doc.sourcePlatform}</div>
-                          </td>
-                          <td className="py-2.5 pr-2" style={{ color: 'var(--ink-2)' }}>{doc.department}</td>
-                          <td className="py-2.5 pr-2 font-mono-code" style={{ color: 'var(--ink)' }}>v{doc.version}</td>
-                          <td className="py-2.5 pr-2">
-                            <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full font-semibold" style={{ background: 'var(--ok-bg)', color: 'var(--ok)' }}>
-                              ACTIVE
-                            </span>
-                          </td>
-                          <td className="py-2.5 text-right space-x-1">
-                            <button
-                              onClick={() => { setSelectedDoc(doc); setActiveTab('knowledge'); }}
-                              className="px-2 py-1 rounded-md text-[10px] border hover:opacity-75 transition-opacity"
-                              style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-                              title="Inspect content"
-                            >
-                              Inspect
-                            </button>
-                            <button
-                              onClick={() => handleAdminAction({ action: 'delete_document', documentId: doc.id })}
-                              className="px-2 py-1 rounded-md text-[10px] border hover:border-red-400 transition-colors text-red-600 dark:text-red-400"
-                              style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)' }}
-                              title="Archive document"
-                            >
-                              Archive
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Real-Time Audit Log & RBAC User Roster (1 col) */}
-              <div className="space-y-6">
-                
-                {/* User Privileges Roster */}
-                <div className="border rounded-2xl p-4 shadow-xs space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-editorial text-sm font-bold flex items-center gap-1.5" style={{ color: 'var(--ink)' }}>
-                      <Users className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                      <span>Authorized Team Roles</span>
-                    </h4>
-                    <span className="text-[10px] font-mono-code" style={{ color: 'var(--ink-3)' }}>RBAC Enforced</span>
-                  </div>
-
-                  <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                    {(adminUsers.length > 0 ? adminUsers : [
-                      { id: '1', name: 'Shashank J', email: 'shashank.j8426@gmail.com', role: 'org_admin', department: 'Technology' },
-                      { id: '2', name: 'Aarav Patel', email: 'aarav.patel@ricoz.enterprise.io', role: 'department_lead', department: 'DevOps & SRE' },
-                      { id: '3', name: 'Priya Sharma', email: 'priya.sharma@ricoz.enterprise.io', role: 'employee', department: 'Human Resources' }
-                    ]).map(user => (
-                      <div key={user.email} className="border rounded-xl p-2.5 flex items-center justify-between text-xs" style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}>
-                        <div>
-                          <div className="font-medium text-xs truncate max-w-[140px]" style={{ color: 'var(--ink)' }}>{user.name}</div>
-                          <div className="text-[10px] font-mono-code" style={{ color: 'var(--ink-3)' }}>{user.department}</div>
-                        </div>
-                        <select
-                          value={user.role}
-                          onChange={(e) => handleAdminAction({ action: 'update_user_role', targetEmail: user.email, targetRole: e.target.value })}
-                          className="text-[10px] font-mono-code border rounded-lg px-2 py-1 focus:outline-none"
-                          style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--accent)' }}
-                        >
-                          <option value="employee">Employee</option>
-                          <option value="department_lead">Dept Lead</option>
-                          <option value="org_admin">Org Admin</option>
-                        </select>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Audit Logs Feed */}
-                <div className="border rounded-2xl p-4 shadow-xs space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-editorial text-sm font-bold flex items-center gap-1.5" style={{ color: 'var(--ink)' }}>
-                      <History className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                      <span>Security &amp; Audit Trail</span>
-                    </h4>
-                    <span className="text-[10px] font-mono-code" style={{ color: 'var(--ok)' }}>Immutable</span>
-                  </div>
-
-                  <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                    {(adminAuditLogs.length > 0 ? adminAuditLogs : [
-                      { id: '1', action: 'USER_LOGIN', details: 'Admin session verified via HMAC', userName: 'Shashank J', timestamp: '10:00 AM', severity: 'info' },
-                      { id: '2', action: 'SYNC_TRIGGERED', details: 'Notion delta synchronization complete', userName: 'System', timestamp: '09:30 AM', severity: 'info' },
-                      { id: '3', action: 'POLICY_FLAGGED', details: 'Postgres vs Mongo stack conflict resolved', userName: 'Policy Sentinel', timestamp: '08:45 AM', severity: 'warn' }
-                    ]).map(log => (
-                      <div key={log.id} className="border-l-2 pl-2.5 py-1 text-[11px]" style={{ borderColor: log.severity === 'warn' ? 'var(--warn)' : 'var(--accent)' }}>
-                        <div className="flex items-center justify-between font-mono-code text-[10px]">
-                          <span style={{ color: 'var(--ink)' }}>{log.action}</span>
-                          <span style={{ color: 'var(--ink-3)' }}>{log.timestamp.includes('T') ? log.timestamp.split('T')[1].substring(0, 5) : log.timestamp}</span>
-                        </div>
-                        <div className="text-[11px] leading-tight mt-0.5" style={{ color: 'var(--ink-2)' }}>{log.details}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-              </div>
-
-            </div>
-
-            {/* Website CMS Control Center (All 10 Pages, Customer Video & B2B Pricing) */}
-            <AdminCmsPanel
-              authToken={authToken}
-              userRole={currentUser?.role}
-              onRequestSignIn={() => {
-                setShowAuthModal(true);
-                setAuthMode('signin');
-              }}
-            />
-
-          </div>
+          <AdminOperationsConsole
+            currentUser={currentUser}
+            authToken={authToken}
+            docs={docs}
+            adminStats={adminStats}
+            adminUsers={adminUsers}
+            adminConnectors={adminConnectors}
+            adminAuditLogs={adminAuditLogs}
+            adminLoading={adminLoading}
+            adminActionMsg={adminActionMsg}
+            onDismissActionMsg={() => setAdminActionMsg(null)}
+            onRefreshAdmin={() => { void fetchAdminData(); }}
+            onOpenIngestModal={() => setShowDocModal(true)}
+            onAdminAction={(payload) => { void handleAdminAction(payload); }}
+            onInspectDoc={(docId) => {
+              const target = docs.find(d => d.id === docId);
+              if (target) setSelectedDoc(target);
+              setActiveTab('knowledge');
+            }}
+            onOpenAuthModal={() => { setShowAuthModal(true); setAuthMode('signin'); }}
+            onBackToTutor={() => switchWorkspaceTab('tutor')}
+          />
         )}
 
           </>
         )}
       </main>
 
-      {/* Enterprise Editorial Footer */}
-      <footer
-        className="border-t px-4 md:px-6 py-5 text-xs transition-colors"
-        style={{ background: 'var(--canvas)', borderColor: 'var(--line)', color: 'var(--ink-2)' }}
-      >
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-editorial font-semibold text-sm" style={{ color: 'var(--ink)' }}>
-                {cms.siteSettings.brandName} · {cms.siteSettings.companyName}
-              </span>
-              <span>·</span>
-              <span>Catalog #86 SOP Knowledge &amp; Execution Engine</span>
-            </div>
-            <div className="text-[11px] font-mono-code" style={{ color: 'var(--ink-3)' }}>
-              Official Contact: {cms.siteSettings.supportEmail} · {cms.siteSettings.officeAddress}
-            </div>
-          </div>
-          <div className="flex items-center gap-3 flex-wrap text-[11px] font-medium">
-            <Link href="/about" className="hover:underline">About</Link>
-            <Link href="/services" className="hover:underline">Services &amp; Pricing</Link>
-            <Link href="/blog" className="hover:underline">Blog</Link>
-            <Link href="/careers" className="hover:underline">Careers</Link>
-            <Link href="/faqs" className="hover:underline">FAQs</Link>
-            <Link href="/contact" className="hover:underline">Contact</Link>
-            <Link href="/privacy" className="hover:underline">Privacy</Link>
-            <Link href="/terms" className="hover:underline">Terms</Link>
-          </div>
-        </div>
-      </footer>
+      {/* 5-Column Enterprise Footer & Inline Feedback Modal */}
+      <EnterpriseFooter onSelectTab={switchWorkspaceTab} />
 
       {/* ========================================================================= */}
       {/* MODAL 1: ENTERPRISE AUTHENTICATION (SIGN IN & SIGN UP)                   */}

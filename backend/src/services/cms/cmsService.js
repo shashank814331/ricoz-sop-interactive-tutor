@@ -6,7 +6,7 @@ const { sanitizeInput } = require('../security/securityGuard');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'ricoz_sop_interactive_tutor_secure_secret_2026';
 
-const ALLOWED_COLLECTIONS = ['services', 'blogs', 'careers', 'clients', 'testimonials', 'faqs', 'teamMembers'];
+const ALLOWED_COLLECTIONS = ['services', 'blogs', 'careers', 'clients', 'testimonials', 'faqs', 'teamMembers', 'interviews'];
 
 const CmsMutationSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('update_settings'), data: z.record(z.string(), z.unknown()) }),
@@ -47,11 +47,39 @@ const CmsMutationSchema = z.discriminatedUnion('action', [
     action: z.literal('update_submission_status'),
     target: z.enum(['enquiries', 'applications']),
     id: z.string().min(1).max(100),
-    status: z.enum(['new', 'reviewed', 'resolved', 'received', 'shortlisted', 'hired', 'archived'])
+    status: z.enum([
+      'new',
+      'reviewed',
+      'resolved',
+      'received',
+      'screening',
+      'shortlisted',
+      'interview_scheduled',
+      'on_hold',
+      'hired',
+      'rejected',
+      'archived'
+    ])
   }),
   z.object({
     action: z.literal('delete_submission'),
     target: z.enum(['enquiries', 'applications']),
+    id: z.string().min(1).max(100)
+  }),
+  z.object({
+    action: z.literal('send_broadcast'),
+    data: z.object({
+      kind: z.enum(['push_broadcast', 'welcome_outreach']),
+      title: z.string().min(2).max(160),
+      message: z.string().min(5).max(2000),
+      audienceLabel: z.string().min(2).max(100),
+      channels: z.array(z.enum(['in_app', 'email_preview', 'webhook_digest'])).min(1).max(3),
+      recipientCount: z.number().int().min(0).max(10000),
+      createdBy: z.string().max(80).optional().default('Admin')
+    })
+  }),
+  z.object({
+    action: z.literal('delete_broadcast'),
     id: z.string().min(1).max(100)
   }),
   z.object({ action: z.literal('reset_defaults') })
@@ -123,7 +151,9 @@ let inMemoryCms = {
   faqs: [],
   legal: {},
   enquiries: [],
-  applications: []
+  applications: [],
+  interviews: [],
+  broadcasts: []
 };
 
 async function getCmsSnapshot() {
@@ -188,7 +218,8 @@ async function applyBackendCmsMutation(mutation) {
           item.id === mutation.id ? { ...item, status } : item
         );
       } else {
-        const status = ['received', 'shortlisted', 'hired', 'archived'].includes(mutation.status)
+        const validStatuses = ['received', 'screening', 'shortlisted', 'interview_scheduled', 'on_hold', 'hired', 'rejected', 'archived'];
+        const status = validStatuses.includes(mutation.status)
           ? mutation.status
           : 'received';
         current.applications = (current.applications || []).map(item =>
@@ -203,8 +234,19 @@ async function applyBackendCmsMutation(mutation) {
         current.applications = (current.applications || []).filter(item => item.id !== mutation.id);
       }
       break;
+    case 'send_broadcast':
+      current.broadcasts = current.broadcasts || [];
+      current.broadcasts.unshift({
+        id: `bc_${Date.now()}`,
+        ...sanitizeDeepStrings(mutation.data),
+        createdAt: new Date().toISOString()
+      });
+      break;
+    case 'delete_broadcast':
+      current.broadcasts = (current.broadcasts || []).filter(item => item.id !== mutation.id);
+      break;
     case 'reset_defaults':
-      inMemoryCms = { ...inMemoryCms, enquiries: [], applications: [] };
+      inMemoryCms = { ...inMemoryCms, enquiries: [], applications: [], interviews: [], broadcasts: [] };
       return inMemoryCms;
   }
 
